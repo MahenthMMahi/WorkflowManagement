@@ -1,7 +1,8 @@
-package com.puppa.tm.controller;
+package com.puppa.tm.controller.user;
 
-import com.puppa.tm.entity.User;
-import com.puppa.tm.service.UserService;
+import com.puppa.tm.dto.user.UserCreateUpdateRequest;
+import com.puppa.tm.entity.user.User;
+import com.puppa.tm.service.user.UserService;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -18,10 +19,10 @@ public class UserController {
     }
 
     @PostMapping
-    public ResponseEntity<User> createUser(@RequestBody User user) {
+    public ResponseEntity<User> createUser(@RequestBody final UserCreateUpdateRequest createRequest) {
         ResponseEntity<User> responseEntity;
         try {
-            User createdUser = userService.createUser(user);
+            User createdUser = userService.createUser(createRequest);
             responseEntity = new ResponseEntity<>(createdUser, HttpStatus.CREATED);
         } catch (Exception e) {
             e.printStackTrace();
