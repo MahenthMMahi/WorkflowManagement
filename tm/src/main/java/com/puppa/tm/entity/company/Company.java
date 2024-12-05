@@ -1,5 +1,6 @@
-package com.puppa.tm.entity;
+package com.puppa.tm.entity.company;
 
+import com.fasterxml.jackson.annotation.JsonProperty;
 import jakarta.persistence.*;
 import lombok.Data;
 
@@ -22,7 +23,9 @@ public class Company {
 
     private String phone;
 
-    private boolean isDeleted;
+    @Column(nullable = false)
+    @JsonProperty("is_deleted")
+    private boolean isDeleted = false;
 
     public boolean getIsDeleted() {
         return isDeleted;
@@ -32,4 +35,3 @@ public class Company {
         this.isDeleted = isDeleted;
     }
 }
-

@@ -1,6 +1,6 @@
 package com.puppa.tm.repository;
 
-import com.puppa.tm.entity.Company;
+import com.puppa.tm.entity.company.Company;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.stereotype.Repository;
 
