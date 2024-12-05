@@ -15,9 +15,9 @@ public class SecurityConfig {
     @Bean
     public SecurityFilterChain securityFilterChain(HttpSecurity http) throws Exception {
         http
-                .csrf(AbstractHttpConfigurer::disable)  // Disable CSRF
+                .csrf(AbstractHttpConfigurer::disable) // Disable CSRF
                 .authorizeHttpRequests(auth -> auth
-                        .requestMatchers("/user/**", "/swagger-ui/**", "/v3/api-docs/**").permitAll() // Public paths
+                        .requestMatchers("/user/**", "/company/**", "/swagger-ui/**", "/v3/api-docs/**").permitAll() // Public paths
                         .anyRequest().authenticated() // Require authentication for other paths
                 )
                 .formLogin(AbstractAuthenticationFilterConfigurer::permitAll) // Enable form login
