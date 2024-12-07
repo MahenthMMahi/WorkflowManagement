@@ -2,7 +2,7 @@ package com.puppa.tm.service.user;
 
 import com.puppa.tm.dto.user.UserCreateUpdateRequest;
 import com.puppa.tm.entity.user.User;
-import com.puppa.tm.repository.UserRepository;
+import com.puppa.tm.repository.user.UserRepository;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;

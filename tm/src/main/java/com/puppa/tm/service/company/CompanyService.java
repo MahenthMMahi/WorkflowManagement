@@ -1,7 +1,8 @@
 package com.puppa.tm.service.company;
 
+import com.puppa.tm.dto.company.CompanyRequest;
 import com.puppa.tm.entity.company.Company;
-import com.puppa.tm.repository.CompanyRepository;
+import com.puppa.tm.repository.company.CompanyRepository;
 import com.puppa.tm.utility.constants.MessageConstants;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
@@ -15,51 +16,59 @@ public class CompanyService {
     private final CompanyRepository companyRepository;
 
     @Autowired
-    public CompanyService(CompanyRepository companyRepository) {
+    public CompanyService(final CompanyRepository companyRepository) {
         this.companyRepository = companyRepository;
     }
 
-    // Retrieve all non-deleted companies
+    /**
+     * Retrieve all non-deleted companies.
+     */
     public List<Company> getAllCompanies() {
         return companyRepository.findByIsDeletedFalse();
     }
 
-    // Retrieve a single non-deleted company by ID
-    public Optional<Company> getCompanyById(Long id) {
-        // Use the repository method to ensure isDeleted is false
+    /**
+     * Retrieve a single non-deleted company by ID.
+     */
+    public Optional<Company> getCompanyById(final Long id) {
         return companyRepository.findByIdAndIsDeletedFalse(id);
     }
 
-    public Company createCompany(final Company company) {
+    /**
+     * Create a new company.
+     */
+    public Company createCompany(final CompanyRequest companyRequest) {
+        Company company = new Company();
+        company.setName(companyRequest.getName());
+        company.setAddress(companyRequest.getAddress());
+        company.setEmail(companyRequest.getEmail());
+        company.setPhone(companyRequest.getPhone());
         return companyRepository.save(company);
     }
 
-    // Update company details
-    public Company updateCompany(Long id, Company companyDetails) throws IllegalArgumentException {
-        Optional<Company> optionalCompany = companyRepository.findByIdAndIsDeletedFalse(id);
-        if (optionalCompany.isEmpty()) {
-            throw new IllegalArgumentException(MessageConstants.COMPANY_NOT_FOUND);
-        }
+    /**
+     * Update an existing company.
+     */
+    public Company updateCompany(final Long id, final CompanyRequest companyRequest) {
+        Company company = companyRepository.findByIdAndIsDeletedFalse(id)
+                .orElseThrow(() -> new IllegalArgumentException(MessageConstants.COMPANY_NOT_FOUND));
 
-        Company company = optionalCompany.get();
-        company.setName(companyDetails.getName());
-        company.setAddress(companyDetails.getAddress());
-        company.setEmail(companyDetails.getEmail());
-        company.setPhone(companyDetails.getPhone());
+        company.setName(companyRequest.getName());
+        company.setAddress(companyRequest.getAddress());
+        company.setEmail(companyRequest.getEmail());
+        company.setPhone(companyRequest.getPhone());
 
         return companyRepository.save(company);
     }
 
-    // Soft-delete a company
-    public Company deleteCompany(Long id) throws IllegalArgumentException {
-        Optional<Company> optionalCompany = companyRepository.findByIdAndIsDeletedFalse(id);
-        if (optionalCompany.isEmpty()) {
-            throw new IllegalArgumentException(MessageConstants.COMPANY_NOT_FOUND);
-        }
+    /**
+     * Soft-delete a company.
+     */
+    public Company deleteCompany(final Long id) {
+        Company company = companyRepository.findByIdAndIsDeletedFalse(id)
+                .orElseThrow(() -> new IllegalArgumentException(MessageConstants.COMPANY_NOT_FOUND));
 
-        Company company = optionalCompany.get();
-        company.setIsDeleted(true); // Soft-delete by setting isDeleted to true
+        company.setIsDeleted(true);
         return companyRepository.save(company);
     }
 }
-

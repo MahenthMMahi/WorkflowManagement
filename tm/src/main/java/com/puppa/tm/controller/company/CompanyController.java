@@ -1,6 +1,7 @@
 package com.puppa.tm.controller.company;
 
 import com.puppa.tm.dto.common.ApiResponse;
+import com.puppa.tm.dto.company.CompanyRequest;
 import com.puppa.tm.entity.company.Company;
 import com.puppa.tm.service.company.CompanyService;
 import com.puppa.tm.utility.constants.MessageConstants;
@@ -59,9 +60,9 @@ public class CompanyController {
     }
 
     @PostMapping
-    public ResponseEntity<ApiResponse<Company>> createCompany(@RequestBody Company company) {
+    public ResponseEntity<ApiResponse<Company>> createCompany(@RequestBody CompanyRequest companyRequest) {
         try {
-            Company createdCompany = companyService.createCompany(company);
+            Company createdCompany = companyService.createCompany(companyRequest);
             return new ResponseEntity<>(new ApiResponse<>(
                     true, MessageConstants.COMPANY_CREATE_SUCCESS, createdCompany
             ), HttpStatus.CREATED
@@ -76,9 +77,9 @@ public class CompanyController {
     }
 
     @PutMapping("/{id}")
-    public ResponseEntity<ApiResponse<Company>> updateCompany(@PathVariable Long id, @RequestBody Company companyDetails) {
+    public ResponseEntity<ApiResponse<Company>> updateCompany(@PathVariable Long id, @RequestBody CompanyRequest companyRequest) {
         try {
-            Company updatedCompany = companyService.updateCompany(id, companyDetails);
+            Company updatedCompany = companyService.updateCompany(id, companyRequest);
             return ResponseEntity.ok(
                     new ApiResponse<>(true, MessageConstants.COMPANY_UPDATE_SUCCESS, updatedCompany
                     )

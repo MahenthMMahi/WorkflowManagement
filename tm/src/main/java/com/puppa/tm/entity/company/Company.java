@@ -1,8 +1,10 @@
 package com.puppa.tm.entity.company;
 
-import com.fasterxml.jackson.annotation.JsonProperty;
+import com.puppa.tm.entity.building.Building;
 import jakarta.persistence.*;
 import lombok.Data;
+
+import java.util.List;
 
 @Data
 @Entity
@@ -24,9 +26,13 @@ public class Company {
     private String phone;
 
     @Column(nullable = false)
-    @JsonProperty("is_deleted")
     private boolean isDeleted = false;
 
+    // One Company has many Buildings
+    @OneToMany(mappedBy = "company", cascade = CascadeType.ALL, orphanRemoval = true)
+    private List<Building> buildings;
+
+    // Explicit getter and setter for isDeleted
     public boolean getIsDeleted() {
         return isDeleted;
     }
