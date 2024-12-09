@@ -1,0 +1,14 @@
+package com.puppa.tm.dto.building;
+
+import com.fasterxml.jackson.databind.PropertyNamingStrategies;
+import com.fasterxml.jackson.databind.annotation.JsonNaming;
+import lombok.Data;
+
+@Data
+@JsonNaming(PropertyNamingStrategies.SnakeCaseStrategy.class)
+public class BuildingRequest {
+    private String name;
+    private Long companyId;
+}
+
+

@@ -1,4 +1,4 @@
-package com.puppa.tm.repository;
+package com.puppa.tm.repository.company;
 
 import com.puppa.tm.entity.company.Company;
 import org.springframework.data.jpa.repository.JpaRepository;

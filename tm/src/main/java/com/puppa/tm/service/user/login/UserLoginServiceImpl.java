@@ -4,7 +4,7 @@ import com.puppa.tm.auth.TokenConfiguration;
 import com.puppa.tm.dto.user.login.LoginRequest;
 import com.puppa.tm.dto.user.login.LoginResponse;
 import com.puppa.tm.entity.user.User;
-import com.puppa.tm.repository.UserRepository;
+import com.puppa.tm.repository.user.UserRepository;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
