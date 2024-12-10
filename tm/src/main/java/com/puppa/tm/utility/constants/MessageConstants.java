@@ -1,8 +1,10 @@
 package com.puppa.tm.utility.constants;
 
 public class MessageConstants {
-    // common Messages
-    public static final String ERROR_OCCURRED = "Error occurred";
+
+    // General Messages
+    public static final String ERROR_OCCURRED = "An unexpected error occurred. Please try again later.";
+
     // Company Related message constants.....
     public static final String COMPANY_NOT_FOUND = "Company not found";
     public static final String COMPANY_FETCH_SUCCESS = "Companies fetched successfully";
@@ -24,5 +26,17 @@ public class MessageConstants {
     public static final String BUILDING_UPDATE_SUCCESS = "Building updated successfully.";
     public static final String BUILDING_DELETE_SUCCESS = "Building deleted successfully.";
     public static final String MAXIMUM_BUILDING_CODE_LIMIT_REACHED = "Maximum building code limit reached for the company.";
+
+    // Floor Messages
+    public static final String FLOOR_FETCH_SUCCESS = "Floors fetched successfully.";
+    public static final String FLOOR_FETCH_FAILURE = "Failed to fetch floors.";
+    public static final String FLOOR_FOUND = "Floor found.";
+    public static final String FLOOR_NOT_FOUND = "Floor not found.";
+    public static final String FLOOR_CREATE_SUCCESS = "Floor created successfully.";
+    public static final String FLOOR_CREATE_FAILURE = "Failed to create floor.";
+    public static final String FLOOR_UPDATE_SUCCESS = "Floor updated successfully.";
+    public static final String FLOOR_UPDATE_FAILURE = "Failed to update floor.";
+    public static final String FLOOR_DELETE_SUCCESS = "Floor deleted successfully.";
+    public static final String FLOOR_DELETE_FAILURE = "Failed to delete floor.";
 }
 
