@@ -38,5 +38,16 @@ public class MessageConstants {
     public static final String FLOOR_UPDATE_FAILURE = "Failed to update floor.";
     public static final String FLOOR_DELETE_SUCCESS = "Floor deleted successfully.";
     public static final String FLOOR_DELETE_FAILURE = "Failed to delete floor.";
+
+    // Area messages
+
+    public static final String AREA_FETCH_SUCCESS = "Areas fetched successfully.";
+    public static final String AREA_FETCH_FAILURE = "Failed to fetch areas.";
+    public static final String AREA_FOUND = "Area found successfully.";
+    public static final String AREA_NOT_FOUND = "Area not found.";
+    public static final String AREA_CREATE_SUCCESS = "Area created successfully.";
+    public static final String AREA_CREATE_FAILURE = "Failed to create area.";
+    public static final String AREA_UPDATE_SUCCESS = "Area updated successfully.";
+    public static final String AREA_DELETE_SUCCESS = "Area deleted successfully.";
 }
 
