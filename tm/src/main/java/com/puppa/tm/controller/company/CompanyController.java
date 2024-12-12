@@ -40,7 +40,7 @@ public class CompanyController {
     }
 
     @GetMapping("/{id}")
-    public ResponseEntity<ApiResponse<Company>> getCompanyById(@PathVariable Long id) {
+    public ResponseEntity<ApiResponse<Company>> getCompanyById(@PathVariable final Long id) {
         try {
             return companyService.getCompanyById(id)
                     .map(company -> ResponseEntity.ok(new ApiResponse<>(
@@ -60,7 +60,7 @@ public class CompanyController {
     }
 
     @PostMapping
-    public ResponseEntity<ApiResponse<Company>> createCompany(@RequestBody CompanyRequest companyRequest) {
+    public ResponseEntity<ApiResponse<Company>> createCompany(@RequestBody final CompanyRequest companyRequest) {
         try {
             Company createdCompany = companyService.createCompany(companyRequest);
             return new ResponseEntity<>(new ApiResponse<>(
@@ -77,7 +77,8 @@ public class CompanyController {
     }
 
     @PutMapping("/{id}")
-    public ResponseEntity<ApiResponse<Company>> updateCompany(@PathVariable Long id, @RequestBody CompanyRequest companyRequest) {
+    public ResponseEntity<ApiResponse<Company>> updateCompany(@PathVariable final Long id,
+                                                              @RequestBody final CompanyRequest companyRequest) {
         try {
             Company updatedCompany = companyService.updateCompany(id, companyRequest);
             return ResponseEntity.ok(
@@ -99,7 +100,7 @@ public class CompanyController {
     }
 
     @DeleteMapping("/{id}")
-    public ResponseEntity<ApiResponse<Company>> deleteCompany(@PathVariable Long id) {
+    public ResponseEntity<ApiResponse<Company>> deleteCompany(@PathVariable final Long id) {
         try {
             Company deletedCompany = companyService.deleteCompany(id);
             return ResponseEntity.ok(new ApiResponse<>(
