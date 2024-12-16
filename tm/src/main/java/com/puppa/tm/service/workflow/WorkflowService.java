@@ -1,0 +1,219 @@
+package com.puppa.tm.service.workflow;
+
+import com.puppa.tm.dto.workflow.AssociatedWorkflowResponse;
+import com.puppa.tm.dto.workflow.WorkflowRequest;
+import com.puppa.tm.dto.workflow.WorkflowResponse;
+import com.puppa.tm.dto.workflow.WorkFlowStepResponse;
+import com.puppa.tm.entity.workflow.Workflow;
+import com.puppa.tm.entity.workflow.WorkflowStep;
+import com.puppa.tm.repository.workflow.WorkflowRepository;
+import com.puppa.tm.utility.constants.MessageConstants;
+import jakarta.transaction.Transactional;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.stereotype.Service;
+
+import java.util.List;
+import java.util.Optional;
+import java.util.stream.Collectors;
+
+@Service
+public class WorkflowService {
+
+    private final WorkflowRepository workflowRepository;
+
+    @Autowired
+    public WorkflowService(final WorkflowRepository workflowRepository) {
+        this.workflowRepository = workflowRepository;
+    }
+
+
+    // Retrieve all workflows (only non-deleted ones)
+    public List<WorkflowResponse> getAllWorkflowResponses() {
+        return workflowRepository.findByIsDeletedFalse() // Ensure only non-deleted workflows are fetched
+                .stream()
+                .map(this::mapToWorkflowResponse)
+                .collect(Collectors.toList());
+    }
+
+    // Retrieve a single workflow by ID (only if not deleted)
+    public Optional<WorkflowResponse> getWorkflowResponseById(Long id) {
+        return workflowRepository.findByIdAndIsDeletedFalse(id) // Fetch non-deleted workflow by ID
+                .map(this::mapToWorkflowResponse);
+    }
+
+    // Convert Workflow entity to WorkflowResponse DTO
+    private WorkflowResponse mapToWorkflowResponse(Workflow workflow) {
+        WorkflowResponse response = new WorkflowResponse();
+        response.setId(workflow.getId());
+        response.setName(workflow.getName());
+        response.setCategoryIcon(workflow.getWorkflowIcon());
+        response.setAutoAssignment(workflow.isAutoAssignment());
+        response.setClubbedWithOtherWorkflows(workflow.isClubbedWithOtherWorkflows());
+        response.setWorkflowSteps(mapToWorkflowStepResponses(workflow.getWorkflowSteps())); // Map steps
+        response.setAssociatedWorkflows(mapToAssociatedWorkflowResponses(workflow.getWorkflows())); // Map associated workflows
+        return response;
+    }
+
+    // Map a list of WorkflowStep entities to WorkflowStepResponse DTOs
+    private List<WorkFlowStepResponse> mapToWorkflowStepResponses(List<WorkflowStep> steps) {
+        return steps.stream()
+                .map(step -> {
+                    WorkFlowStepResponse stepResponse = new WorkFlowStepResponse();
+                    stepResponse.setId(step.getId());
+                    stepResponse.setStepName(step.getStepName());
+                    stepResponse.setStepIcon(step.getStepIcon());
+                    stepResponse.setEta(step.getEta());
+                    stepResponse.setNotificationAlertTime(step.getNotificationAlertTime());
+                    stepResponse.setStepPosition(step.getStepPosition());
+                    stepResponse.setCoOrdinates(step.getCoOrdinates());
+                    return stepResponse;
+                })
+                .collect(Collectors.toList());
+    }
+
+    // Map a list of associated Workflow entities to AssociatedWorkflowResponse DTOs
+    private List<AssociatedWorkflowResponse> mapToAssociatedWorkflowResponses(List<Workflow> workflows) {
+        return workflows.stream()
+                .filter(workflow -> !workflow.getIsDeleted()) // Exclude deleted workflows
+                .map(associatedWorkflow -> {
+                    AssociatedWorkflowResponse associatedResponse = new AssociatedWorkflowResponse();
+                    associatedResponse.setId(associatedWorkflow.getId());
+                    associatedResponse.setName(associatedWorkflow.getName());
+                    associatedResponse.setWorkflowIcon(associatedWorkflow.getWorkflowIcon());
+                    return associatedResponse;
+                })
+                .collect(Collectors.toList());
+    }
+
+
+
+    // Method for mutual association with the associated workflows
+    @Transactional
+    public void updateMutualAssociations(final Workflow workflow, final List<Workflow> workflows) {
+        // Add mutual associations
+        for (Workflow associatedWorkflow : workflows) {
+            // Add the current workflow to the associated workflow's associatedWorkflows
+            if (!associatedWorkflow.getWorkflows().contains(workflow)) {
+                associatedWorkflow.getWorkflows().add(workflow);
+            }
+
+            // Add the associated workflow to the current workflow's associatedWorkflows
+            if (!workflow.getWorkflows().contains(associatedWorkflow)) {
+                workflow.getWorkflows().add(associatedWorkflow);
+            }
+
+            // Save the updated associated workflow
+            workflowRepository.save(associatedWorkflow);
+        }
+
+        // Save the updated current workflow
+        workflowRepository.save(workflow);
+    }
+
+    /**
+     * Create a new workflow.
+     */
+    @Transactional
+    public Workflow createWorkflow(final WorkflowRequest workflowRequest) {
+        // Retrieve associated workflows by their IDs
+        List<Workflow> associatedCategories = workflowRequest.getAssociatedWorkflows() == null
+                ? List.of()
+                : workflowRepository.findAllById(workflowRequest.getAssociatedWorkflows());
+
+        // Create a new workflow entity
+        Workflow workflow = new Workflow();
+        workflow.setName(workflowRequest.getName());
+        workflow.setWorkflowIcon(workflowRequest.getWorkflowIcon());
+        workflow.setAutoAssignment(workflowRequest.isAutoAssignment());
+        workflow.setClubbedWithOtherWorkflows(workflowRequest.isClubbedWithOtherWorkflows());
+
+        // Set associated workflows
+        workflow.setWorkflows(associatedCategories);
+
+        // Map workflow steps
+        if (workflowRequest.getStepRequests() != null) {
+            List<WorkflowStep> workflowSteps = workflowRequest.getStepRequests().stream().map(stepRequest -> {
+                WorkflowStep step = new WorkflowStep();
+                step.setStepName(stepRequest.getStepName());
+                step.setStepIcon(stepRequest.getStepIcon());
+                step.setEta(stepRequest.getEta());
+                step.setNotificationAlertTime(stepRequest.getNotificationAlertTime());
+                step.setStepPosition(stepRequest.getStepPosition());
+                step.setCoOrdinates(stepRequest.getCoOrdinates()); // Directly map JsonNode
+                step.setWorkflow(workflow);
+                return step;
+            }).collect(Collectors.toList());
+            workflow.setWorkflowSteps(workflowSteps);
+        }
+
+        // Save the new workflow
+        Workflow savedWorkflow = workflowRepository.save(workflow);
+
+        // Ensure associated workflows are updated for mutual relationships
+        if (savedWorkflow.getWorkflows() != null && !savedWorkflow.getWorkflows().isEmpty()) {
+            updateMutualAssociations(savedWorkflow, savedWorkflow.getWorkflows());
+        }
+
+        return savedWorkflow;
+    }
+
+    /**
+     * Update an existing workflow.
+     */
+    @Transactional
+    public Workflow updateWorkflow(final Long id, final WorkflowRequest workflowRequest) {
+        // Retrieve the workflow by ID, ensuring it's not marked as deleted
+        Workflow workflow = workflowRepository.findByIdAndIsDeletedFalse(id)
+                .orElseThrow(() -> new IllegalArgumentException(MessageConstants.WORKFLOW_NOT_FOUND));
+
+        // Update workflow fields
+        workflow.setName(workflowRequest.getName());
+        workflow.setWorkflowIcon(workflowRequest.getWorkflowIcon());
+        workflow.setAutoAssignment(workflowRequest.isAutoAssignment());
+        workflow.setClubbedWithOtherWorkflows(workflowRequest.isClubbedWithOtherWorkflows());
+
+        // Update associated workflows
+        List<Workflow> associatedCategories = workflowRequest.getAssociatedWorkflows() == null
+                ? List.of()
+                : workflowRepository.findAllById(workflowRequest.getAssociatedWorkflows());
+        workflow.setWorkflows(associatedCategories);
+
+        // Update workflow steps
+        if (workflowRequest.getStepRequests() != null) {
+            List<WorkflowStep> updatedSteps = workflowRequest.getStepRequests().stream().map(stepRequest -> {
+                WorkflowStep step = new WorkflowStep();
+                step.setStepName(stepRequest.getStepName());
+                step.setStepIcon(stepRequest.getStepIcon());
+                step.setEta(stepRequest.getEta());
+                step.setNotificationAlertTime(stepRequest.getNotificationAlertTime());
+                step.setStepPosition(stepRequest.getStepPosition());
+                step.setWorkflow(workflow);
+                return step;
+            }).collect(Collectors.toList());
+
+            // Update steps in the workflow
+            workflow.setWorkflowSteps(updatedSteps);
+        }
+
+        // Save the updated workflow
+        Workflow updatedWorkflow = workflowRepository.save(workflow);
+
+        // Ensure mutual associations for updated associated workflows
+        if (!associatedCategories.isEmpty()) {
+            updateMutualAssociations(updatedWorkflow, associatedCategories);
+        }
+
+        return updatedWorkflow;
+    }
+
+    /**
+     * Soft-delete a workflow by setting its `isDeleted` flag to true.
+     */
+    public Workflow deleteWorkflow(final Long id) {
+        Workflow workflow = workflowRepository.findByIdAndIsDeletedFalse(id)
+                .orElseThrow(() -> new IllegalArgumentException(MessageConstants.WORKFLOW_NOT_FOUND));
+
+        workflow.setIsDeleted(true);
+        return workflowRepository.save(workflow);
+    }
+}
