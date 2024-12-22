@@ -38,5 +38,28 @@ public class MessageConstants {
     public static final String FLOOR_UPDATE_FAILURE = "Failed to update floor.";
     public static final String FLOOR_DELETE_SUCCESS = "Floor deleted successfully.";
     public static final String FLOOR_DELETE_FAILURE = "Failed to delete floor.";
+
+    // Area messages
+
+    public static final String AREA_FETCH_SUCCESS = "Areas fetched successfully.";
+    public static final String AREA_FETCH_FAILURE = "Failed to fetch areas.";
+    public static final String AREA_FOUND = "Area found successfully.";
+    public static final String AREA_NOT_FOUND = "Area not found.";
+    public static final String AREA_CREATE_SUCCESS = "Area created successfully.";
+    public static final String AREA_CREATE_FAILURE = "Failed to create area.";
+    public static final String AREA_UPDATE_SUCCESS = "Area updated successfully.";
+    public static final String AREA_DELETE_SUCCESS = "Area deleted successfully.";
+
+    // Workflow Messages
+    public static final String WORKFLOW_FETCH_SUCCESS = "Categories fetched successfully.";
+    public static final String WORKFLOW_FETCH_FAILURE = "Failed to fetch categories.";
+    public static final String WORKFLOW_FOUND = "Workflow found successfully.";
+    public static final String WORKFLOW_NOT_FOUND = "Workflow not found.";
+    public static final String WORKFLOW_CREATE_SUCCESS = "Workflow created successfully.";
+    public static final String WORKFLOW_CREATE_FAILURE = "Failed to create category.";
+    public static final String WORKFLOW_UPDATE_SUCCESS = "Workflow updated successfully.";
+    public static final String WORKFLOW_UPDATE_FAILURE = "Failed to update category.";
+    public static final String WORKFLOW_DELETE_SUCCESS = "Workflow deleted successfully.";
+    public static final String WORKFLOW_DELETE_FAILURE = "Failed to delete category.";
 }
 
