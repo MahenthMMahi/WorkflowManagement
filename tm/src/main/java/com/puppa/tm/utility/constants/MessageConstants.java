@@ -61,5 +61,16 @@ public class MessageConstants {
     public static final String WORKFLOW_UPDATE_FAILURE = "Failed to update category.";
     public static final String WORKFLOW_DELETE_SUCCESS = "Workflow deleted successfully.";
     public static final String WORKFLOW_DELETE_FAILURE = "Failed to delete category.";
+
+    // Assignee related
+    public static final String ASSIGNEE_FETCH_SUCCESS = "Assignees fetched successfully.";
+    public static final String ASSIGNEE_FETCH_FAILURE = "Failed to fetch assignees.";
+    public static final String ASSIGNEE_FOUND = "Assignee found.";
+    public static final String ASSIGNEE_NOT_FOUND = "Assignee not found.";
+    public static final String ASSIGNEE_CREATE_SUCCESS = "Assignee created successfully.";
+    public static final String ASSIGNEE_CREATE_FAILURE = "Failed to create assignee.";
+    public static final String ASSIGNEE_UPDATE_SUCCESS = "Assignee updated successfully.";
+    public static final String ASSIGNEE_DELETE_SUCCESS = "Assignee deleted successfully.";
+
 }
 
