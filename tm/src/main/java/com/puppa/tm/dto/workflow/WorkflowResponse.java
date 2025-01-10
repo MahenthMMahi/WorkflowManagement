@@ -1,0 +1,15 @@
+package com.puppa.tm.dto.workflow;
+
+import lombok.Data;
+import java.util.List;
+
+@Data
+public class WorkflowResponse {
+    private Long id;
+    private String name;
+    private String categoryIcon;
+    private boolean autoAssignment;
+    private boolean clubbedWithOtherWorkflows;
+    private List<WorkFlowStepResponse> workflowSteps;
+    private List<AssociatedWorkflowResponse> associatedWorkflows;
+}
