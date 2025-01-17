@@ -1,9 +1,12 @@
 package com.puppa.tm.dto.user.login;
 
+import com.fasterxml.jackson.databind.PropertyNamingStrategies;
+import com.fasterxml.jackson.databind.annotation.JsonNaming;
 import lombok.Data;
 
 @Data
+@JsonNaming(PropertyNamingStrategies.SnakeCaseStrategy.class)
 public class LoginRequest {
-    private String username;
+    private String usernameOrEmail;
     private String password;
 }

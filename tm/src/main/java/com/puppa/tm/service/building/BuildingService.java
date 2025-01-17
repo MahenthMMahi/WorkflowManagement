@@ -5,6 +5,7 @@ import com.puppa.tm.entity.building.Building;
 import com.puppa.tm.entity.company.Company;
 import com.puppa.tm.repository.building.BuildingRepository;
 import com.puppa.tm.repository.company.CompanyRepository;
+import com.puppa.tm.utility.common.Validator;
 import com.puppa.tm.utility.constants.MessageConstants;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
@@ -20,41 +21,132 @@ public class BuildingService {
     private final CompanyRepository companyRepository;
 
     @Autowired
-    public BuildingService(final BuildingRepository buildingRepository, final CompanyRepository companyRepository) {
+    public BuildingService(final BuildingRepository buildingRepository,
+                           final CompanyRepository companyRepository) {
         this.buildingRepository = buildingRepository;
         this.companyRepository = companyRepository;
     }
 
     /**
-     * Retrieve all non-deleted buildings.
+     * Retrieve all non-deleted buildings within a specific company.
+     *
+     * @param companyId The ID of the company.
+     * @return A list of non-deleted buildings.
      */
-    public List<Building> getAllBuildings() {
-        return buildingRepository.findByIsDeletedFalse();
+    public List<Building> getAllBuildingsByCompany(final Long companyId) {
+        // Validate the company
+        Validator.validateCompany(companyId);
+
+        return buildingRepository.findByIsDeletedFalseAndCompanyId(companyId);
     }
 
     /**
-     * Retrieve all non-deleted buildings for a specific company.
+     * Retrieve a specific building by its ID and company ID.
+     *
+     * @param id        The ID of the building.
+     * @param companyId The ID of the company.
+     * @return The building details if found.
      */
-    public List<Building> getBuildingsByCompany(final Long companyId) {
-        Company company = companyRepository.findByIdAndIsDeletedFalse(companyId)
-                .orElseThrow(() -> new IllegalArgumentException(MessageConstants.COMPANY_NOT_FOUND));
-        return buildingRepository.findByCompanyAndIsDeletedFalse(company);
+    public Optional<Building> getBuildingById(final Long id, final Long companyId) {
+        Validator.validateCompany(companyId);
+        Validator.validateBuildingExists(id, companyId);
+
+        return buildingRepository.findByIdAndIsDeletedFalseAndCompanyId(id, companyId);
     }
 
     /**
-     * Retrieve a single non-deleted building by its ID.
+     * Create a new building associated with a specific company.
+     *
+     * @param companyId
+     * @param buildingRequest The building creation request object.
+     * @return The newly created building.
      */
-    public Optional<Building> getBuildingById(final Long id) {
-        return buildingRepository.findByIdAndIsDeletedFalse(id);
+    @Transactional
+    public Building createBuilding(final Long companyId, final BuildingRequest buildingRequest) {
+        // Validate the company
+        Validator.validateCompany(companyId);
+
+        // Fetch the company entity
+        Company company = companyRepository.findById(companyId)
+                .orElseThrow(() -> new IllegalArgumentException("Company not found with ID: " + companyId));
+
+        // Validate building uniqueness
+        Validator.validateBuildingUniqueness(buildingRequest.getName(), companyId);
+
+        // Generate the next available building code
+        Integer nextBuildingCode = generateNextBuildingCode(companyId);
+
+        // Create and save the new building
+        Building building = new Building();
+        building.setName(buildingRequest.getName());
+        building.setBuildingCode(nextBuildingCode);
+        building.setCompany(company); // Set the Company object
+
+        return buildingRepository.save(building);
     }
 
     /**
-     * Generate the next available building code for a company.
+     * Update an existing building within a company.
+     *
+     * @param id              The ID of the building.
+     * @param companyId       The ID of the company.
+     * @param buildingRequest The building update request object.
+     * @return The updated building.
+     */
+    @Transactional
+    public Building updateBuilding(final Long id, Long companyId, final BuildingRequest buildingRequest) {
+        // Validate the company
+        Validator.validateCompany(companyId);
+
+        // Validate building existence
+        Validator.validateBuildingExists(id, companyId);
+
+        // Validate building name uniqueness
+        Validator.validateBuildingUniqueness(buildingRequest.getName(), companyId);
+
+        // Fetch the building
+        Building building = buildingRepository.findByIdAndIsDeletedFalseAndCompanyId(id, companyId)
+                .orElseThrow(() -> new IllegalArgumentException(MessageConstants.BUILDING_NOT_FOUND));
+
+        // Update building details
+        building.setName(buildingRequest.getName());
+
+        return buildingRepository.save(building);
+    }
+
+    /**
+     * Soft-delete a building by setting its `isDeleted` flag to true.
+     *
+     * @param id        The ID of the building.
+     * @param companyId The ID of the company.
+     * @return The soft-deleted building.
+     */
+    @Transactional
+    public Building deleteBuilding(final Long id, final Long companyId) {
+        // Validate the company
+        Validator.validateCompany(companyId);
+
+        // Validate building existence
+        Validator.validateBuildingExists(id, companyId);
+
+        // Fetch and soft-delete the building
+        Building building = buildingRepository.findByIdAndIsDeletedFalseAndCompanyId(id, companyId)
+                .orElseThrow(() -> new IllegalArgumentException(MessageConstants.BUILDING_NOT_FOUND));
+
+        building.setIsDeleted(true);
+
+        return buildingRepository.save(building);
+    }
+
+    /**
+     * Generate the next available building code for a specific company.
      * Building codes range from 100 to 999.
+     *
+     * @param companyId The ID of the company.
+     * @return The next available building code.
      */
     @Transactional
     public Integer generateNextBuildingCode(final Long companyId) {
-        // Fetch the maximum building code for the given company, excluding soft-deleted records
         Integer maxBuildingCode = buildingRepository.findMaxBuildingCodeByCompanyId(companyId);
 
         if (maxBuildingCode == null) {
@@ -64,56 +156,5 @@ public class BuildingService {
         }
 
         return maxBuildingCode + 1;
-    }
-
-    /**
-     * Create a new building and associate it with a company.
-     */
-    public Building createBuilding(final BuildingRequest buildingRequest) {
-        // Fetch the company
-        Company company = companyRepository.findByIdAndIsDeletedFalse(buildingRequest.getCompanyId())
-                .orElseThrow(() -> new IllegalArgumentException(MessageConstants.COMPANY_NOT_FOUND));
-
-        // Generate the next building code
-        Integer nextBuildingCode = generateNextBuildingCode(company.getId());
-
-        // Create a new building
-        Building building = new Building();
-        building.setName(buildingRequest.getName());
-        building.setBuildingCode(nextBuildingCode);
-        building.setCompany(company); // Associate the building with the company
-
-        return buildingRepository.save(building);
-    }
-
-    /**
-     * Update an existing building and its associated company.
-     */
-    public Building updateBuilding(final Long id, final BuildingRequest buildingRequest) {
-        // Fetch the building
-        Building building = buildingRepository.findByIdAndIsDeletedFalse(id)
-                .orElseThrow(() -> new IllegalArgumentException(MessageConstants.BUILDING_NOT_FOUND));
-
-        // Fetch the new company
-        Company company = companyRepository.findByIdAndIsDeletedFalse(buildingRequest.getCompanyId())
-                .orElseThrow(() -> new IllegalArgumentException(MessageConstants.COMPANY_NOT_FOUND));
-
-        // Update the building details
-        building.setName(buildingRequest.getName());
-        building.setCompany(company); // Update the company association
-
-        return buildingRepository.save(building);
-    }
-
-    /**
-     * Soft-delete a building by setting its `isDeleted` flag to true.
-     */
-    public Building deleteBuilding(final Long id) {
-        Building building = buildingRepository.findByIdAndIsDeletedFalse(id)
-                .orElseThrow(() -> new IllegalArgumentException(MessageConstants.BUILDING_NOT_FOUND));
-
-        // Soft-delete the building
-        building.setIsDeleted(true);
-        return buildingRepository.save(building);
     }
 }

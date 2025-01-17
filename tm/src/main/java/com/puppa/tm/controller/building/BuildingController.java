@@ -3,6 +3,7 @@ package com.puppa.tm.controller.building;
 import com.puppa.tm.dto.building.BuildingRequest;
 import com.puppa.tm.dto.common.ApiResponse;
 import com.puppa.tm.entity.building.Building;
+import com.puppa.tm.security.SecureEndpoint;
 import com.puppa.tm.service.building.BuildingService;
 import com.puppa.tm.utility.constants.MessageConstants;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -22,10 +23,11 @@ public class BuildingController {
         this.buildingService = buildingService;
     }
 
-    @GetMapping
-    public ResponseEntity<ApiResponse<List<Building>>> getAllBuildings() {
+    @SecureEndpoint(roles = {"ADMIN", "SUPERVISOR"})
+    @GetMapping("/{companyId}/buildings")
+    public ResponseEntity<ApiResponse<List<Building>>> getAllBuildingsByCompany(@PathVariable final Long companyId) {
         try {
-            List<Building> buildings = buildingService.getAllBuildings();
+            List<Building> buildings = buildingService.getAllBuildingsByCompany(companyId);
             return ResponseEntity.ok(new ApiResponse<>(
                     true, MessageConstants.BUILDING_FETCH_SUCCESS, buildings
             ));
@@ -37,10 +39,12 @@ public class BuildingController {
         }
     }
 
-    @GetMapping("/{id}")
-    public ResponseEntity<ApiResponse<Building>> getBuildingById(@PathVariable final Long id) {
+    @SecureEndpoint(roles = {"ADMIN", "SUPERVISOR"})
+    @GetMapping("/{companyId}/{id}")
+    public ResponseEntity<ApiResponse<Building>> getBuildingById(@PathVariable final Long companyId,
+                                                                 @PathVariable final Long id) {
         try {
-            return buildingService.getBuildingById(id)
+            return buildingService.getBuildingById(id, companyId)
                     .map(building -> ResponseEntity.ok(new ApiResponse<>(
                             true, MessageConstants.BUILDING_FOUND, building
                     )))
@@ -55,10 +59,12 @@ public class BuildingController {
         }
     }
 
-    @PostMapping
-    public ResponseEntity<ApiResponse<Building>> createBuilding(@RequestBody final BuildingRequest buildingRequest) {
+    @SecureEndpoint(roles = {"ADMIN"})
+    @PostMapping("/{companyId}/create")
+    public ResponseEntity<ApiResponse<Building>> createBuilding(@PathVariable final Long companyId,
+                                                                @RequestBody final BuildingRequest buildingRequest) {
         try {
-            Building createdBuilding = buildingService.createBuilding(buildingRequest);
+            Building createdBuilding = buildingService.createBuilding(companyId, buildingRequest);
             return new ResponseEntity<>(new ApiResponse<>(
                     true, MessageConstants.BUILDING_CREATE_SUCCESS, createdBuilding
             ), HttpStatus.CREATED);
@@ -70,11 +76,13 @@ public class BuildingController {
         }
     }
 
-    @PutMapping("/{id}")
-    public ResponseEntity<ApiResponse<Building>> updateBuilding(@PathVariable final Long id,
+    @SecureEndpoint(roles = {"ADMIN"})
+    @PutMapping("/{companyId}/{id}/update")
+    public ResponseEntity<ApiResponse<Building>> updateBuilding(@PathVariable final Long companyId,
+                                                                @PathVariable final Long id,
                                                                 @RequestBody final BuildingRequest buildingRequest) {
         try {
-            Building updatedBuilding = buildingService.updateBuilding(id, buildingRequest);
+            Building updatedBuilding = buildingService.updateBuilding(companyId, id, buildingRequest);
             return ResponseEntity.ok(new ApiResponse<>(
                     true, MessageConstants.BUILDING_UPDATE_SUCCESS, updatedBuilding
             ));
@@ -90,10 +98,12 @@ public class BuildingController {
         }
     }
 
-    @DeleteMapping("/{id}")
-    public ResponseEntity<ApiResponse<Building>> deleteBuilding(@PathVariable final Long id) {
+    @SecureEndpoint(roles = {"ADMIN"})
+    @DeleteMapping("/{companyId}/{id}/delete")
+    public ResponseEntity<ApiResponse<Building>> deleteBuilding(@PathVariable final Long companyId,
+                                                                @PathVariable final Long id) {
         try {
-            Building deletedBuilding = buildingService.deleteBuilding(id);
+            Building deletedBuilding = buildingService.deleteBuilding(companyId, id);
             return ResponseEntity.ok(new ApiResponse<>(
                     true, MessageConstants.BUILDING_DELETE_SUCCESS, deletedBuilding
             ));
@@ -109,4 +119,3 @@ public class BuildingController {
         }
     }
 }
-

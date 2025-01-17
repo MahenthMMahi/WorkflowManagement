@@ -8,7 +8,6 @@ import lombok.Data;
 @JsonNaming(PropertyNamingStrategies.SnakeCaseStrategy.class)
 public class BuildingRequest {
     private String name;
-    private Long companyId;
 }
 
 
