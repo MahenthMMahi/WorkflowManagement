@@ -1,39 +1,64 @@
 package com.puppa.tm.service.assignee;
 
+import com.puppa.tm.dto.area.AreaResponse;
 import com.puppa.tm.dto.assignee.AssigneeRequest;
+import com.puppa.tm.dto.assignee.AssigneeResponse;
+import com.puppa.tm.dto.company.CompanyResponse;
 import com.puppa.tm.entity.area.Area;
 import com.puppa.tm.entity.assignee.Assignee;
+import com.puppa.tm.entity.company.Company;
 import com.puppa.tm.repository.assignee.AssigneeRepository;
-import com.puppa.tm.repository.area.AreaRepository; // Import AreaRepository
+import com.puppa.tm.repository.area.AreaRepository;
+import com.puppa.tm.repository.company.CompanyRepository;
 import com.puppa.tm.utility.constants.MessageConstants;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
 import java.util.List;
 import java.util.Optional;
+import java.util.stream.Collectors;
 
 @Service
 public class AssigneeService {
 
     private final AssigneeRepository assigneeRepository;
     private final AreaRepository areaRepository;
+    private final CompanyRepository companyRepository;
 
     @Autowired
-    public AssigneeService(final AssigneeRepository assigneeRepository, final AreaRepository areaRepository) {
+    public AssigneeService(final AssigneeRepository assigneeRepository, final AreaRepository areaRepository,
+                           final CompanyRepository companyRepository) {
         this.assigneeRepository = assigneeRepository;
         this.areaRepository = areaRepository;
+        this.companyRepository = companyRepository;
     }
 
-    public List<Assignee> getAllAssignees() {
-        return assigneeRepository.findByIsDeletedFalse();
+    /**
+     * Retrieve all non-deleted assignees for a specific company.
+     */
+    public List<AssigneeResponse> getAllAssignees(final Long companyId) {
+        validateCompany(companyId);
+        List<Assignee> assignees = assigneeRepository.findByIsDeletedFalseAndCompanyId(companyId);
+        return assignees.stream().map(this::convertToAssigneeResponse).collect(Collectors.toList());
     }
 
-    public Optional<Assignee> getAssigneeById(final Long id) {
-        return assigneeRepository.findByIdAndIsDeletedFalse(id);
+    /**
+     * Retrieve a specific non-deleted assignee by ID and company ID.
+     */
+    public Optional<AssigneeResponse> getAssigneeById(final Long companyId, final Long id) {
+        validateCompany(companyId);
+        Optional<Assignee> assigneeOpt = assigneeRepository.findByIdAndIsDeletedFalseAndCompanyId(id, companyId);
+        return assigneeOpt.map(this::convertToAssigneeResponse);
     }
 
-    public Assignee createAssignee(final AssigneeRequest assigneeRequest) {
-        Area homeLocation = areaRepository.findById(assigneeRequest.getHomeLocation())
+    /**
+     * Create a new assignee and associate it with a home location and company.
+     */
+    public AssigneeResponse createAssignee(final Long companyId, final AssigneeRequest assigneeRequest) {
+        Company company = validateCompany(companyId);
+
+        Area homeLocation = areaRepository.findByIdAndIsDeletedFalseAndFloorBuildingCompanyId(
+                        assigneeRequest.getHomeLocation(), companyId)
                 .orElseThrow(() -> new IllegalArgumentException(MessageConstants.AREA_NOT_FOUND));
 
         Assignee assignee = new Assignee();
@@ -41,26 +66,91 @@ public class AssigneeService {
         assignee.setPhone(assigneeRequest.getPhone());
         assignee.setGender(assigneeRequest.getGender());
         assignee.setHomeLocation(homeLocation);
-        return assigneeRepository.save(assignee);
+        assignee.setCompany(company);
+
+        Assignee savedAssignee = assigneeRepository.save(assignee);
+        return convertToAssigneeResponse(savedAssignee);
     }
 
-    public Assignee updateAssignee(final Long id, final AssigneeRequest assigneeRequest) {
-        Area homeLocation = areaRepository.findById(assigneeRequest.getHomeLocation())
+    /**
+     * Update an existing assignee's details and home location within a company.
+     */
+    public AssigneeResponse updateAssignee(final Long companyId, final Long id, final AssigneeRequest assigneeRequest) {
+        validateCompany(companyId);
+
+        Assignee assignee = assigneeRepository.findByIdAndIsDeletedFalseAndCompanyId(id, companyId)
+                .orElseThrow(() -> new IllegalArgumentException(MessageConstants.ASSIGNEE_NOT_FOUND));
+
+        Area homeLocation = areaRepository.findByIdAndIsDeletedFalseAndFloorBuildingCompanyId(
+                        assigneeRequest.getHomeLocation(), companyId)
                 .orElseThrow(() -> new IllegalArgumentException(MessageConstants.AREA_NOT_FOUND));
 
-        Assignee assignee = assigneeRepository.findByIdAndIsDeletedFalse(id)
-                .orElseThrow(() -> new IllegalArgumentException(MessageConstants.ASSIGNEE_NOT_FOUND));
         assignee.setName(assigneeRequest.getName());
         assignee.setPhone(assigneeRequest.getPhone());
         assignee.setGender(assigneeRequest.getGender());
         assignee.setHomeLocation(homeLocation);
-        return assigneeRepository.save(assignee);
+
+        Assignee updatedAssignee = assigneeRepository.save(assignee);
+        return convertToAssigneeResponse(updatedAssignee);
     }
 
-    public Assignee deleteAssignee(final Long id) {
-        Assignee assignee = assigneeRepository.findByIdAndIsDeletedFalse(id)
+    /**
+     * Soft-delete an assignee by setting its `isDeleted` flag to true within a company.
+     */
+    public AssigneeResponse deleteAssignee(final Long companyId, final Long id) {
+        validateCompany(companyId);
+
+        Assignee assignee = assigneeRepository.findByIdAndIsDeletedFalseAndCompanyId(id, companyId)
                 .orElseThrow(() -> new IllegalArgumentException(MessageConstants.ASSIGNEE_NOT_FOUND));
+
         assignee.setIsDeleted(true);
-        return assigneeRepository.save(assignee);
+        Assignee deletedAssignee = assigneeRepository.save(assignee);
+        return convertToAssigneeResponse(deletedAssignee);
     }
+
+    /**
+     * Validate the existence of a company.
+     */
+    private Company validateCompany(final Long companyId) {
+        return companyRepository.findById(companyId)
+                .orElseThrow(() -> new IllegalArgumentException("Company not found with ID: " + companyId));
+    }
+
+    /**
+     * Convert an Assignee entity to AssigneeResponse DTO.
+     */
+    public AssigneeResponse convertToAssigneeResponse(Assignee assignee) {
+        AssigneeResponse response = new AssigneeResponse();
+
+        // Setting basic fields for Assignee
+        response.setId(assignee.getId());
+        response.setName(assignee.getName());
+        response.setPhone(assignee.getPhone());
+        response.setGender(assignee.getGender());
+
+        // Mapping AreaResponse assuming Assignee has a reference to Area entity
+        if (assignee.getHomeLocation() != null) {
+            AreaResponse areaResponse = new AreaResponse();
+            areaResponse.setId(assignee.getHomeLocation().getId());
+            areaResponse.setName(assignee.getHomeLocation().getName());
+            areaResponse.setAreaCode(assignee.getHomeLocation().getAreaCode());
+
+            response.setHomeLocation(areaResponse);
+        }
+
+        // Mapping CompanyResponse assuming Assignee has a reference to Company entity
+        if (assignee.getCompany() != null) {
+            CompanyResponse companyResponse = new CompanyResponse(
+                    assignee.getCompany().getId(),
+                    assignee.getCompany().getName(),
+                    assignee.getCompany().getAddress(),
+                    assignee.getCompany().getEmail(),
+                    assignee.getCompany().getPhone()
+            );
+            response.setCompany(companyResponse);
+        }
+
+        return response;
+    }
+
 }

@@ -1,6 +1,7 @@
 package com.puppa.tm.entity.area;
 
 import com.puppa.tm.entity.building.Building;
+import com.puppa.tm.entity.company.Company;
 import com.puppa.tm.entity.floor.Floor;
 
 import jakarta.persistence.*;
@@ -26,6 +27,10 @@ public class Area {
     @ManyToOne
     @JoinColumn(name = "building_id", nullable = false)
     private Building building;
+
+    @ManyToOne
+    @JoinColumn(name = "company_id", nullable = false)
+    private Company company;
 
     @Column(name = "is_deleted", nullable = false)
     private Boolean isDeleted = false;

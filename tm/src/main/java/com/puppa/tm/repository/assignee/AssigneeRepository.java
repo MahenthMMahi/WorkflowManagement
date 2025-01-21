@@ -9,6 +9,14 @@ import java.util.Optional;
 
 @Repository
 public interface AssigneeRepository extends JpaRepository<Assignee, Long> {
-    List<Assignee> findByIsDeletedFalse();
-    Optional<Assignee> findByIdAndIsDeletedFalse(Long id);
+
+    /**
+     * Find all non-deleted assignees for a specific company.
+     */
+    List<Assignee> findByIsDeletedFalseAndCompanyId(Long companyId);
+
+    /**
+     * Find a specific non-deleted assignee by ID and company ID.
+     */
+    Optional<Assignee> findByIdAndIsDeletedFalseAndCompanyId(Long id, Long companyId);
 }

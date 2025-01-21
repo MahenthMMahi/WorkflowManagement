@@ -1,6 +1,8 @@
 package com.puppa.tm.service.building;
 
 import com.puppa.tm.dto.building.BuildingRequest;
+import com.puppa.tm.dto.building.BuildingResponse;
+import com.puppa.tm.dto.company.CompanyResponse;
 import com.puppa.tm.entity.building.Building;
 import com.puppa.tm.entity.company.Company;
 import com.puppa.tm.repository.building.BuildingRepository;
@@ -13,6 +15,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
 import java.util.Optional;
+import java.util.stream.Collectors;
 
 @Service
 public class BuildingService {
@@ -33,11 +36,17 @@ public class BuildingService {
      * @param companyId The ID of the company.
      * @return A list of non-deleted buildings.
      */
-    public List<Building> getAllBuildingsByCompany(final Long companyId) {
+    public List<BuildingResponse> getAllBuildingsByCompany(final Long companyId) {
         // Validate the company
         Validator.validateCompany(companyId);
 
-        return buildingRepository.findByIsDeletedFalseAndCompanyId(companyId);
+        // Retrieve the buildings from the repository
+        List<Building> buildings = buildingRepository.findByIsDeletedFalseAndCompanyId(companyId);
+
+        // Map the buildings to BuildingResponse
+        return buildings.stream()
+                .map(this::convertToBuildingResponse)
+                .collect(Collectors.toList());
     }
 
     /**
@@ -47,11 +56,21 @@ public class BuildingService {
      * @param companyId The ID of the company.
      * @return The building details if found.
      */
-    public Optional<Building> getBuildingById(final Long id, final Long companyId) {
+    /**
+     * Retrieve a specific building by its ID and company ID and return as BuildingResponse.
+     *
+     * @param id        The ID of the building.
+     * @param companyId The ID of the company.
+     * @return The building details as BuildingResponse if found.
+     */
+    public Optional<BuildingResponse> getBuildingById(final Long id, final Long companyId) {
+        // Validate the company
         Validator.validateCompany(companyId);
-        Validator.validateBuildingExists(id, companyId);
 
-        return buildingRepository.findByIdAndIsDeletedFalseAndCompanyId(id, companyId);
+        // Retrieve the building by ID
+        Optional<Building> building = buildingRepository.findByIdAndIsDeletedFalseAndCompanyId(id, companyId);
+
+        return building.map(this::convertToBuildingResponse);
     }
 
     /**
@@ -62,7 +81,7 @@ public class BuildingService {
      * @return The newly created building.
      */
     @Transactional
-    public Building createBuilding(final Long companyId, final BuildingRequest buildingRequest) {
+    public BuildingResponse createBuilding(final Long companyId, final BuildingRequest buildingRequest) {
         // Validate the company
         Validator.validateCompany(companyId);
 
@@ -80,9 +99,12 @@ public class BuildingService {
         Building building = new Building();
         building.setName(buildingRequest.getName());
         building.setBuildingCode(nextBuildingCode);
-        building.setCompany(company); // Set the Company object
+        building.setCompany(company);
 
-        return buildingRepository.save(building);
+        building = buildingRepository.save(building);
+
+        // Return the BuildingResponse
+        return convertToBuildingResponse(building);
     }
 
     /**
@@ -94,24 +116,26 @@ public class BuildingService {
      * @return The updated building.
      */
     @Transactional
-    public Building updateBuilding(final Long id, Long companyId, final BuildingRequest buildingRequest) {
-        // Validate the company
+    public BuildingResponse updateBuilding(final Long companyId, final Long id, final BuildingRequest buildingRequest) {
+        // Validate the company and building
         Validator.validateCompany(companyId);
-
-        // Validate building existence
         Validator.validateBuildingExists(id, companyId);
 
-        // Validate building name uniqueness
-        Validator.validateBuildingUniqueness(buildingRequest.getName(), companyId);
-
-        // Fetch the building
+        // Fetch the building and update it
         Building building = buildingRepository.findByIdAndIsDeletedFalseAndCompanyId(id, companyId)
                 .orElseThrow(() -> new IllegalArgumentException(MessageConstants.BUILDING_NOT_FOUND));
 
-        // Update building details
+        // Validate the uniqueness of the new name
+        Validator.validateBuildingUniqueness(buildingRequest.getName(), companyId);
+
+        // Update the building's name
         building.setName(buildingRequest.getName());
 
-        return buildingRepository.save(building);
+        // Save the updated building
+        building = buildingRepository.save(building);
+
+        // Return the updated BuildingResponse
+        return convertToBuildingResponse(building);
     }
 
     /**
@@ -122,20 +146,23 @@ public class BuildingService {
      * @return The soft-deleted building.
      */
     @Transactional
-    public Building deleteBuilding(final Long id, final Long companyId) {
-        // Validate the company
+    public BuildingResponse deleteBuilding(final Long companyId, final Long id) {
+        // Validate the company and building
         Validator.validateCompany(companyId);
-
-        // Validate building existence
         Validator.validateBuildingExists(id, companyId);
 
-        // Fetch and soft-delete the building
+        // Fetch the building and soft delete it
         Building building = buildingRepository.findByIdAndIsDeletedFalseAndCompanyId(id, companyId)
                 .orElseThrow(() -> new IllegalArgumentException(MessageConstants.BUILDING_NOT_FOUND));
 
+        // Set the building as deleted
         building.setIsDeleted(true);
 
-        return buildingRepository.save(building);
+        // Save the soft-deleted building
+        building = buildingRepository.save(building);
+
+        // Return the deleted BuildingResponse
+        return convertToBuildingResponse(building);
     }
 
     /**
@@ -156,5 +183,30 @@ public class BuildingService {
         }
 
         return maxBuildingCode + 1;
+    }
+
+    /**
+     * Convert a Building entity to BuildingResponse.
+     *
+     * @param building The Building entity.
+     * @return The BuildingResponse DTO.
+     */
+    private BuildingResponse convertToBuildingResponse(Building building) {
+        // Convert the Company entity to CompanyResponse
+        Company company = building.getCompany();
+        CompanyResponse companyResponse = new CompanyResponse(
+                company.getId(),
+                company.getName(),
+                company.getAddress(),
+                company.getEmail(),
+                company.getPhone());
+
+        // Convert and return the BuildingResponse
+        return new BuildingResponse(
+                building.getId(),
+                building.getName(),
+                building.getBuildingCode(),
+                companyResponse
+        );
     }
 }

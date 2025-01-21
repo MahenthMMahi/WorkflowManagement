@@ -1,9 +1,10 @@
 package com.puppa.tm.controller.workflow;
 
-import com.puppa.tm.dto.workflow.WorkflowResponse;
-import com.puppa.tm.dto.common.ApiResponse;
 import com.puppa.tm.dto.workflow.WorkflowRequest;
+import com.puppa.tm.dto.common.ApiResponse;
+import com.puppa.tm.dto.workflow.WorkflowResponse;
 import com.puppa.tm.entity.workflow.Workflow;
+import com.puppa.tm.security.SecureEndpoint;
 import com.puppa.tm.service.workflow.WorkflowService;
 import com.puppa.tm.utility.constants.MessageConstants;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -12,7 +13,6 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
-import java.util.stream.Collectors;
 
 @RestController
 @RequestMapping("/workflow")
@@ -24,43 +24,48 @@ public class WorkflowController {
         this.workflowService = workflowService;
     }
 
-    // Get all workflows
-    @GetMapping
-    public ResponseEntity<ApiResponse<List<WorkflowResponse>>> getAllWorkflows() {
+    @SecureEndpoint(roles = {"ADMIN", "SUPERVISOR", "USER"})
+    @GetMapping("/{companyId}/workflows")
+    public ResponseEntity<ApiResponse<List<WorkflowResponse>>> getAllWorkflows(@PathVariable final Long companyId) {
         try {
-            List<WorkflowResponse> workflows = workflowService.getAllWorkflowResponses();
+            List<WorkflowResponse> workflows = workflowService.getAllWorkflowResponses(companyId);
             return ResponseEntity.ok(new ApiResponse<>(
                     true, MessageConstants.WORKFLOW_FETCH_SUCCESS, workflows
             ));
         } catch (Exception e) {
             e.printStackTrace();
-            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
-                    .body(new ApiResponse<>(false, MessageConstants.WORKFLOW_FETCH_FAILURE, null));
+            return new ResponseEntity<>(new ApiResponse<>(
+                    false, MessageConstants.WORKFLOW_FETCH_FAILURE, null
+            ), HttpStatus.INTERNAL_SERVER_ERROR);
         }
     }
 
-    @GetMapping("/{id}")
-    public ResponseEntity<ApiResponse<WorkflowResponse>> getWorkflowById(@PathVariable final Long id) {
+    @SecureEndpoint(roles = {"ADMIN", "SUPERVISOR", "USER"})
+    @GetMapping("/{companyId}/{id}")
+    public ResponseEntity<ApiResponse<WorkflowResponse>> getWorkflowById(@PathVariable final Long companyId,
+                                                                         @PathVariable final Long id) {
         try {
-            return workflowService.getWorkflowResponseById(id)
-                    .map(workflowResponse -> ResponseEntity.ok(new ApiResponse<>(
-                            true, MessageConstants.WORKFLOW_FOUND, workflowResponse
+            return workflowService.getWorkflowResponseById(companyId, id)
+                    .map(workflow -> ResponseEntity.ok(new ApiResponse<>(
+                            true, MessageConstants.WORKFLOW_FOUND, workflow
                     )))
-                    .orElse(ResponseEntity.status(HttpStatus.NOT_FOUND)
-                            .body(new ApiResponse<>(false, MessageConstants.WORKFLOW_NOT_FOUND, null)));
+                    .orElse(new ResponseEntity<>(new ApiResponse<>(
+                            false, MessageConstants.WORKFLOW_NOT_FOUND, null
+                    ), HttpStatus.NOT_FOUND));
         } catch (Exception e) {
             e.printStackTrace();
-            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
-                    .body(new ApiResponse<>(false, MessageConstants.ERROR_OCCURRED, null));
+            return new ResponseEntity<>(new ApiResponse<>(
+                    false, MessageConstants.ERROR_OCCURRED, null
+            ), HttpStatus.INTERNAL_SERVER_ERROR);
         }
     }
 
-
-
-    @PostMapping
-    public ResponseEntity<ApiResponse<Workflow>> createWorkflow(@RequestBody final WorkflowRequest workflowRequest) {
+    @SecureEndpoint(roles = {"ADMIN", "SUPERVISOR"})
+    @PostMapping("/{companyId}/create")
+    public ResponseEntity<ApiResponse<Workflow>> createWorkflow(@PathVariable final Long companyId,
+                                                                @RequestBody final WorkflowRequest workflowRequest) {
         try {
-            Workflow createdWorkflow = workflowService.createWorkflow(workflowRequest);
+            Workflow createdWorkflow = workflowService.createWorkflow(companyId, workflowRequest);
             return new ResponseEntity<>(new ApiResponse<>(
                     true, MessageConstants.WORKFLOW_CREATE_SUCCESS, createdWorkflow
             ), HttpStatus.CREATED);
@@ -72,11 +77,13 @@ public class WorkflowController {
         }
     }
 
-    @PutMapping("/{id}")
-    public ResponseEntity<ApiResponse<Workflow>> updateWorkflow(@PathVariable final Long id,
+    @SecureEndpoint(roles = {"ADMIN", "SUPERVISOR"})
+    @PutMapping("/{companyId}/{id}/update")
+    public ResponseEntity<ApiResponse<Workflow>> updateWorkflow(@PathVariable final Long companyId,
+                                                                @PathVariable final Long id,
                                                                 @RequestBody final WorkflowRequest workflowRequest) {
         try {
-            Workflow updatedWorkflow = workflowService.updateWorkflow(id, workflowRequest);
+            Workflow updatedWorkflow = workflowService.updateWorkflow(companyId, id, workflowRequest);
             return ResponseEntity.ok(new ApiResponse<>(
                     true, MessageConstants.WORKFLOW_UPDATE_SUCCESS, updatedWorkflow
             ));
@@ -92,10 +99,12 @@ public class WorkflowController {
         }
     }
 
-    @DeleteMapping("/{id}")
-    public ResponseEntity<ApiResponse<Workflow>> deleteWorkflow(@PathVariable final Long id) {
+    @SecureEndpoint(roles = {"ADMIN"})
+    @DeleteMapping("/{companyId}/{id}/delete")
+    public ResponseEntity<ApiResponse<Workflow>> deleteWorkflow(@PathVariable final Long companyId,
+                                                                @PathVariable final Long id) {
         try {
-            Workflow deletedWorkflow = workflowService.deleteWorkflow(id);
+            Workflow deletedWorkflow = workflowService.deleteWorkflow(companyId, id);
             return ResponseEntity.ok(new ApiResponse<>(
                     true, MessageConstants.WORKFLOW_DELETE_SUCCESS, deletedWorkflow
             ));

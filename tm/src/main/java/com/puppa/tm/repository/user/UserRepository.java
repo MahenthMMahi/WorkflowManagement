@@ -27,7 +27,12 @@ public interface UserRepository extends JpaRepository<User, Long> {
      * Check if a user exists by username or email within a company
      * and is not marked as deleted.
      */
-    boolean existsByUsernameOrEmailAndIsDeletedFalseAndCompanyId(String username, String email, Long companyId);
+    @Query("SELECT CASE WHEN COUNT(u) > 0 THEN true ELSE false END " +
+            "FROM User u WHERE (u.username = :username OR u.email = :email) " +
+            "AND u.companyId = :companyId AND u.isDeleted = false")
+    boolean existsByUsernameOrEmailAndCompanyIdAndIsDeletedFalse(@Param("username") String username,
+                                                                 @Param("email") String email,
+                                                                 @Param("companyId") Long companyId);
 
     /**
      * Find a user by username and ensure they are not deleted.
@@ -41,8 +46,8 @@ public interface UserRepository extends JpaRepository<User, Long> {
     Optional<User> findUser(@Param("companyId") Long companyId, @Param("username") String username, @Param("email") String email);
 
 
-    /**
-     * Find all non-deleted users.
-     */
-    List<User> findByIsDeletedFalse();
+    boolean existsByUsernameAndCompanyId(String username, Long companyId);
+
+    boolean existsByEmailAndCompanyId(String email, Long companyId);
+
 }

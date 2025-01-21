@@ -48,10 +48,14 @@ public class Validator {
      * @throws ValidationException If the user already exists.
      */
     public static void validateUserUniqueness(String username, String email, Long companyId) {
-        if (userRepository.existsByUsernameOrEmailAndIsDeletedFalseAndCompanyId(username, email, companyId)) {
-            throw new ValidationException(MessageConstants.USER_ALREADY_EXISTS);
+        if (userRepository.existsByUsernameAndCompanyId(username, companyId)) {
+            throw new IllegalArgumentException("Username already exists in this company.");
+        }
+        if (userRepository.existsByEmailAndCompanyId(email, companyId)) {
+            throw new IllegalArgumentException("Email already exists in this company.");
         }
     }
+
 
     /**
      * Validates if a user exists and is not marked as deleted.

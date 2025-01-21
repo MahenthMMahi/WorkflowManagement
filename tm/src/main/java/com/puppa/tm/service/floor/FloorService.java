@@ -1,10 +1,16 @@
 package com.puppa.tm.service.floor;
 
+import com.puppa.tm.dto.building.BuildingResponse;
+import com.puppa.tm.dto.company.CompanyResponse;
 import com.puppa.tm.dto.floor.FloorRequest;
+import com.puppa.tm.dto.floor.FloorResponse;
 import com.puppa.tm.entity.building.Building;
+import com.puppa.tm.entity.company.Company;
 import com.puppa.tm.entity.floor.Floor;
 import com.puppa.tm.repository.building.BuildingRepository;
+import com.puppa.tm.repository.company.CompanyRepository;
 import com.puppa.tm.repository.floor.FloorRepository;
+import com.puppa.tm.utility.common.Validator;
 import com.puppa.tm.utility.constants.MessageConstants;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
@@ -18,43 +24,46 @@ public class FloorService {
 
     private final FloorRepository floorRepository;
     private final BuildingRepository buildingRepository;
+    private final CompanyRepository companyRepository;
 
     @Autowired
-    public FloorService(FloorRepository floorRepository, BuildingRepository buildingRepository) {
+    public FloorService(final FloorRepository floorRepository,
+                        final BuildingRepository buildingRepository,
+                        final CompanyRepository companyRepository) {
         this.floorRepository = floorRepository;
         this.buildingRepository = buildingRepository;
+        this.companyRepository = companyRepository;
     }
 
     /**
-     * Retrieve all non-deleted floors.
+     * Retrieve all non-deleted floors for a specific company.
      */
-    public List<Floor> getAllFloors() {
-        return floorRepository.findByIsDeletedFalse();
+    public List<Floor> getAllFloors(final Long companyId) {
+        // Validate the company
+        Validator.validateCompany(companyId);
+
+        // Fetch floors by company
+        return floorRepository.findByIsDeletedFalseAndBuildingCompanyId(companyId);
     }
 
     /**
-     * Retrieve all non-deleted floors for a specific building.
+     * Retrieve a single non-deleted floor by its ID and company ID.
      */
-    public List<Floor> getFloorsByBuilding(final Long buildingId) {
-        Building building = buildingRepository.findByIdAndIsDeletedFalse(buildingId)
-                .orElseThrow(() -> new IllegalArgumentException(MessageConstants.BUILDING_NOT_FOUND));
-        return floorRepository.findByBuildingAndIsDeletedFalse(building);
+    public Optional<Floor> getFloorById(final Long companyId, final Long id) {
+        // Validate the company
+        Validator.validateCompany(companyId);
+
+        // Fetch the floor
+        return floorRepository.findByIdAndIsDeletedFalseAndBuildingCompanyId(id, companyId);
     }
 
     /**
-     * Retrieve a single non-deleted floor by its ID.
-     */
-    public Optional<Floor> getFloorById(final Long id) {
-        return floorRepository.findByIdAndIsDeletedFalse(id);
-    }
-
-    /**
-     * Generate the next available floor number for a building.
+     * Generate the next available floor number for a building within a company.
      */
     @Transactional
-    public Integer generateNextFloorNumber(final Long buildingId) {
-        // Retrieve the building along with its code
-        Building building = buildingRepository.findByIdAndIsDeletedFalse(buildingId)
+    public Integer generateNextFloorNumber(final Long companyId, final Long buildingId) {
+
+        Building building = buildingRepository.findByIdAndIsDeletedFalseAndCompanyId(buildingId, companyId)
                 .orElseThrow(() -> new IllegalArgumentException(MessageConstants.BUILDING_NOT_FOUND));
 
         Integer buildingCode = building.getBuildingCode();
@@ -62,54 +71,64 @@ public class FloorService {
             throw new IllegalArgumentException("Building code cannot be null.");
         }
 
-        // Define the range for the floor numbers
-        int startFloorCode = (buildingCode * 1000) + 100;  // e.g., 100100 for building code 100
-        int endFloorNumber = startFloorCode + 899; // e.g., 100999 for building code 100
+        int startFloorCode = (buildingCode * 1000) + 100;
+        int endFloorCode = startFloorCode + 899;
 
-        // Find the current maximum floor number for the building within the range
-        Integer maxFloorNumber = floorRepository.findMaxFloorCodeInRange(buildingId, startFloorCode, endFloorNumber);
+        Integer maxFloorCode = floorRepository.findMaxFloorCodeInRange(buildingId, startFloorCode, endFloorCode);
 
-        // Return the next floor number, or start with the minimum if none exists
-        if (maxFloorNumber == null) {
-            return startFloorCode; // Start from the base of the range if no floors exist
+        if (maxFloorCode == null) {
+            return startFloorCode;
         }
-
-        // Ensure the new floor number does not exceed the upper limit
-        if (maxFloorNumber >= endFloorNumber) {
+        if (maxFloorCode >= endFloorCode) {
             throw new IllegalStateException("Maximum floor limit reached for building " + buildingCode);
         }
 
-        return maxFloorNumber + 1;
+        return maxFloorCode + 1;
     }
 
-
     /**
-     * Create a new floor and associate it with a building.
+     * Create a new floor and associate it with a building within a company.
      */
-    public Floor createFloor(final FloorRequest floorRequest) {
-        Building building = buildingRepository.findByIdAndIsDeletedFalse(floorRequest.getBuildingId())
+    public Floor createFloor(final Long companyId, final FloorRequest floorRequest) {
+        // Validate the company and building
+        Validator.validateCompany(companyId);
+        Validator.validateBuildingExists(floorRequest.getBuildingId(), companyId);
+
+        Building building = buildingRepository.findByIdAndIsDeletedFalseAndCompanyId(floorRequest.getBuildingId(), companyId)
                 .orElseThrow(() -> new IllegalArgumentException(MessageConstants.BUILDING_NOT_FOUND));
 
-        Integer nextFloorCode = generateNextFloorNumber(building.getId());
+       // Fetch the company entity
+        Company company = companyRepository.findById(companyId)
+                .orElseThrow(() -> new IllegalArgumentException("Company not found with ID: " + companyId));
+        Integer nextFloorCode = generateNextFloorNumber(companyId, building.getId());
 
         Floor floor = new Floor();
         floor.setName(floorRequest.getName());
         floor.setFloorCode(nextFloorCode);
+        floor.setCompany(company);
         floor.setBuilding(building);
 
         return floorRepository.save(floor);
     }
 
     /**
-     * Update an existing floor and its associated building.
+     * Update an existing floor within a company.
      */
-    public Floor updateFloor(final Long id, final FloorRequest floorRequest) {
-        Floor floor = floorRepository.findByIdAndIsDeletedFalse(id)
+    public Floor updateFloor(final Long companyId, final Long id, final FloorRequest floorRequest) {
+        // Validate the company
+        Validator.validateCompany(companyId);
+
+        // Fetch the floor
+        Floor floor = floorRepository.findByIdAndIsDeletedFalseAndBuildingCompanyId(id, companyId)
                 .orElseThrow(() -> new IllegalArgumentException(MessageConstants.FLOOR_NOT_FOUND));
 
-        Building building = buildingRepository.findByIdAndIsDeletedFalse(floorRequest.getBuildingId())
+        // Validate building existence
+        Validator.validateBuildingExists(floorRequest.getBuildingId(), companyId);
+
+        Building building = buildingRepository.findByIdAndIsDeletedFalseAndCompanyId(floorRequest.getBuildingId(), companyId)
                 .orElseThrow(() -> new IllegalArgumentException(MessageConstants.BUILDING_NOT_FOUND));
 
+        // Update floor details
         floor.setName(floorRequest.getName());
         floor.setBuilding(building);
 
@@ -117,14 +136,41 @@ public class FloorService {
     }
 
     /**
-     * Soft-delete a floor by setting its `isDeleted` flag to true.
+     * Soft-delete a floor by setting its `isDeleted` flag to true within a company.
      */
-    public Floor deleteFloor(final Long id) {
-        Floor floor = floorRepository.findByIdAndIsDeletedFalse(id)
+    public Floor deleteFloor(final Long companyId, final Long id) {
+        // Validate the company
+        Validator.validateCompany(companyId);
+
+        // Fetch the floor
+        Floor floor = floorRepository.findByIdAndIsDeletedFalseAndBuildingCompanyId(id, companyId)
                 .orElseThrow(() -> new IllegalArgumentException(MessageConstants.FLOOR_NOT_FOUND));
 
         floor.setIsDeleted(true);
         return floorRepository.save(floor);
     }
-}
 
+    public FloorResponse convertToFloorResponse(Floor floor) {
+        BuildingResponse buildingResponse = new BuildingResponse(
+                floor.getBuilding().getId(),
+                floor.getBuilding().getName(),
+                floor.getBuilding().getBuildingCode()
+        );
+
+        CompanyResponse companyResponse = new CompanyResponse(
+                floor.getCompany().getId(),
+                floor.getCompany().getName(),
+                floor.getCompany().getAddress(),
+                floor.getCompany().getEmail(),
+                floor.getCompany().getPhone()
+                );
+
+        return new FloorResponse(
+                floor.getId(),
+                floor.getName(),
+                floor.getFloorCode(),
+                buildingResponse,
+                companyResponse
+        );
+    }
+}

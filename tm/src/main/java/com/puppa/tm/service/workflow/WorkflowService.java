@@ -4,9 +4,12 @@ import com.puppa.tm.dto.workflow.AssociatedWorkflowResponse;
 import com.puppa.tm.dto.workflow.WorkflowRequest;
 import com.puppa.tm.dto.workflow.WorkflowResponse;
 import com.puppa.tm.dto.workflow.WorkFlowStepResponse;
+import com.puppa.tm.entity.company.Company;
 import com.puppa.tm.entity.workflow.Workflow;
 import com.puppa.tm.entity.workflow.WorkflowStep;
+import com.puppa.tm.repository.company.CompanyRepository;
 import com.puppa.tm.repository.workflow.WorkflowRepository;
+import com.puppa.tm.utility.common.Validator;
 import com.puppa.tm.utility.constants.MessageConstants;
 import jakarta.transaction.Transactional;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -20,24 +23,33 @@ import java.util.stream.Collectors;
 public class WorkflowService {
 
     private final WorkflowRepository workflowRepository;
+    private final CompanyRepository companyRepository;
 
     @Autowired
-    public WorkflowService(final WorkflowRepository workflowRepository) {
+    public WorkflowService(final WorkflowRepository workflowRepository,
+                           final CompanyRepository companyRepository) {
         this.workflowRepository = workflowRepository;
+        this.companyRepository = companyRepository;
     }
 
 
     // Retrieve all workflows (only non-deleted ones)
-    public List<WorkflowResponse> getAllWorkflowResponses() {
-        return workflowRepository.findByIsDeletedFalse() // Ensure only non-deleted workflows are fetched
+    public List<WorkflowResponse> getAllWorkflowResponses(final Long companyId) {
+        // Validate the company
+        Validator.validateCompany(companyId);
+
+        return workflowRepository.findByCompanyIdAndIsDeletedFalse(companyId) // Ensure only non-deleted workflows are fetched
                 .stream()
                 .map(this::mapToWorkflowResponse)
                 .collect(Collectors.toList());
     }
 
     // Retrieve a single workflow by ID (only if not deleted)
-    public Optional<WorkflowResponse> getWorkflowResponseById(Long id) {
-        return workflowRepository.findByIdAndIsDeletedFalse(id) // Fetch non-deleted workflow by ID
+    public Optional<WorkflowResponse> getWorkflowResponseById(final Long companyId, final Long id) {
+        // Validate the company
+        Validator.validateCompany(companyId);
+
+        return workflowRepository.findByIdAndCompanyIdAndIsDeletedFalse(id, companyId) // Fetch non-deleted workflow by ID
                 .map(this::mapToWorkflowResponse);
     }
 
@@ -114,17 +126,25 @@ public class WorkflowService {
      * Create a new workflow.
      */
     @Transactional
-    public Workflow createWorkflow(final WorkflowRequest workflowRequest) {
+    public Workflow createWorkflow(final Long companyId, final WorkflowRequest workflowRequest) {
+        // Validate the company
+        Validator.validateCompany(companyId);
+
         // Retrieve associated workflows by their IDs
         List<Workflow> associatedCategories = workflowRequest.getAssociatedWorkflows() == null
                 ? List.of()
                 : workflowRepository.findAllById(workflowRequest.getAssociatedWorkflows());
+
+        // Retrieve the company
+        Company company = companyRepository.findById(companyId)
+                .orElseThrow(() -> new IllegalArgumentException(MessageConstants.COMPANY_NOT_FOUND));
 
         // Create a new workflow entity
         Workflow workflow = new Workflow();
         workflow.setName(workflowRequest.getName());
         workflow.setWorkflowIcon(workflowRequest.getWorkflowIcon());
         workflow.setAutoAssignment(workflowRequest.isAutoAssignment());
+        workflow.setCompany(company); // Set the company
         workflow.setClubbedWithOtherWorkflows(workflowRequest.isClubbedWithOtherWorkflows());
 
         // Set associated workflows
@@ -161,15 +181,23 @@ public class WorkflowService {
      * Update an existing workflow.
      */
     @Transactional
-    public Workflow updateWorkflow(final Long id, final WorkflowRequest workflowRequest) {
+    public Workflow updateWorkflow(final Long companyId, final Long id, final WorkflowRequest workflowRequest) {
+        // Validate the company
+        Validator.validateCompany(companyId);
+
         // Retrieve the workflow by ID, ensuring it's not marked as deleted
-        Workflow workflow = workflowRepository.findByIdAndIsDeletedFalse(id)
+        Workflow workflow = workflowRepository.findByIdAndCompanyIdAndIsDeletedFalse(id, companyId)
                 .orElseThrow(() -> new IllegalArgumentException(MessageConstants.WORKFLOW_NOT_FOUND));
+
+        // Retrieve the company
+        Company company = companyRepository.findById(companyId)
+                .orElseThrow(() -> new IllegalArgumentException(MessageConstants.COMPANY_NOT_FOUND));
 
         // Update workflow fields
         workflow.setName(workflowRequest.getName());
         workflow.setWorkflowIcon(workflowRequest.getWorkflowIcon());
         workflow.setAutoAssignment(workflowRequest.isAutoAssignment());
+        workflow.setCompany(company); // Set the company
         workflow.setClubbedWithOtherWorkflows(workflowRequest.isClubbedWithOtherWorkflows());
 
         // Update associated workflows
@@ -209,8 +237,11 @@ public class WorkflowService {
     /**
      * Soft-delete a workflow by setting its `isDeleted` flag to true.
      */
-    public Workflow deleteWorkflow(final Long id) {
-        Workflow workflow = workflowRepository.findByIdAndIsDeletedFalse(id)
+    public Workflow deleteWorkflow(final Long companyId, Long id) {
+        // Validate the company
+        Validator.validateCompany(companyId);
+
+        Workflow workflow = workflowRepository.findByIdAndCompanyIdAndIsDeletedFalse(id, companyId)
                 .orElseThrow(() -> new IllegalArgumentException(MessageConstants.WORKFLOW_NOT_FOUND));
 
         workflow.setIsDeleted(true);

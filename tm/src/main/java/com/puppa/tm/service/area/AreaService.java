@@ -1,11 +1,19 @@
 package com.puppa.tm.service.area;
 
 import com.puppa.tm.dto.area.AreaRequest;
+import com.puppa.tm.dto.area.AreaResponse;
+import com.puppa.tm.dto.building.BuildingResponse;
+import com.puppa.tm.dto.company.CompanyResponse;
+import com.puppa.tm.dto.floor.FloorResponse;
 import com.puppa.tm.entity.area.Area;
 import com.puppa.tm.entity.building.Building;
+import com.puppa.tm.entity.company.Company;
 import com.puppa.tm.entity.floor.Floor;
 import com.puppa.tm.repository.area.AreaRepository;
+import com.puppa.tm.repository.building.BuildingRepository;
+import com.puppa.tm.repository.company.CompanyRepository;
 import com.puppa.tm.repository.floor.FloorRepository;
+import com.puppa.tm.utility.common.Validator;
 import com.puppa.tm.utility.constants.MessageConstants;
 import jakarta.transaction.Transactional;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -13,122 +21,152 @@ import org.springframework.stereotype.Service;
 
 import java.util.List;
 import java.util.Optional;
+import java.util.stream.Collectors;
 
 @Service
 public class AreaService {
 
     private final AreaRepository areaRepository;
     private final FloorRepository floorRepository;
+    private final BuildingRepository buildingRepository;
+    private final CompanyRepository companyRepository;
 
     @Autowired
-    public AreaService(final AreaRepository areaRepository, final FloorRepository floorRepository) {
+    public AreaService(AreaRepository areaRepository, FloorRepository floorRepository,
+                       BuildingRepository buildingRepository, CompanyRepository companyRepository) {
         this.areaRepository = areaRepository;
         this.floorRepository = floorRepository;
+        this.buildingRepository = buildingRepository;
+        this.companyRepository = companyRepository;
     }
 
     /**
-     * Retrieve all non-deleted areas.
+     * Retrieve all non-deleted areas for a specific company.
      */
-    public List<Area> getAllAreas() {
-        return areaRepository.findByIsDeletedFalse();
+    public List<AreaResponse> getAllAreas(Long companyId) {
+        Validator.validateCompany(companyId);
+        return areaRepository.findByIsDeletedFalseAndFloorBuildingCompanyId(companyId)
+                .stream()
+                .map(this::convertToAreaResponse)
+                .collect(Collectors.toList());
     }
 
     /**
-     * Retrieve all non-deleted areas for a specific floor.
+     * Retrieve a single non-deleted area by its ID and company ID.
      */
-    public List<Area> getAreasByFloor(final Long floorId) {
-        Floor floor = floorRepository.findByIdAndIsDeletedFalse(floorId)
-                .orElseThrow(() -> new IllegalArgumentException(MessageConstants.FLOOR_NOT_FOUND));
-        return areaRepository.findByFloorAndIsDeletedFalse(floor);
+    public Optional<AreaResponse> getAreaById(final Long companyId, final Long id) {
+        Validator.validateCompany(companyId);
+        return areaRepository.findByIdAndIsDeletedFalseAndFloorBuildingCompanyId(id, companyId)
+                .map(this::convertToAreaResponse);
     }
 
     /**
-     * Retrieve a single non-deleted area by its ID.
+     * Generate the next available area code for a floor.
      */
-    public Optional<Area> getAreaById(final Long id) {
-        return areaRepository.findByIdAndIsDeletedFalse(id);
-    }
-
-
     @Transactional
-    public Integer generateNextAreaCode(final Integer floorCode) {
-        // Ensure floorCode is not null
+    public Integer generateNextAreaCode(final Long companyId, final Integer floorCode) {
+        Validator.validateCompany(companyId);
         if (floorCode == null) {
             throw new IllegalArgumentException("Floor code cannot be null.");
         }
 
-        // Define the range for the area codes
-        int startAreaCode = (floorCode * 1000) + 100; // e.g., 100100100 for floorCode 100100
-        int endAreaCode = startAreaCode + 899;     // e.g., 100100999 for floorCode 100100
-
-        // Find the current maximum area code for the floor within the range
+        int startAreaCode = (floorCode * 1000) + 100;
+        int endAreaCode = startAreaCode + 899;
         Integer maxAreaCode = areaRepository.findMaxAreaCodeInRange(floorCode, startAreaCode, endAreaCode);
 
-        // Return the next area code, or start with the minimum if none exists
         if (maxAreaCode == null) {
-            return startAreaCode; // Start from the base of the range if no areas exist
+            return startAreaCode;
         }
-
-        // Ensure the new area code does not exceed the upper limit
         if (maxAreaCode >= endAreaCode) {
             throw new IllegalStateException("Maximum area limit reached for floor " + floorCode);
         }
 
         return maxAreaCode + 1;
     }
+
     /**
-     * Create a new area and associate it with a floor.
+     * Create a new area and associate it with a floor within a company.
      */
-    public Area createArea(final AreaRequest areaRequest) {
-        // Retrieve the floor and ensure it's not soft-deleted
-        Floor floor = floorRepository.findByIdAndIsDeletedFalse(areaRequest.getFloorId())
+    public AreaResponse createArea(final Long companyId, final AreaRequest areaRequest) {
+        Validator.validateCompany(companyId);
+        Floor floor = floorRepository.findByIdAndIsDeletedFalseAndBuildingCompanyId(areaRequest.getFloorId(), companyId)
                 .orElseThrow(() -> new IllegalArgumentException(MessageConstants.FLOOR_NOT_FOUND));
 
-        // Retrieve the building from the floor
         Building building = floor.getBuilding();
         if (building == null || Boolean.TRUE.equals(building.getIsDeleted())) {
             throw new IllegalArgumentException(MessageConstants.BUILDING_NOT_FOUND);
         }
 
-        // Generate the next area code
-        Integer nextAreaCode = generateNextAreaCode(floor.getFloorCode());
+        Company company = companyRepository.findById(companyId)
+                .orElseThrow(() -> new IllegalArgumentException("Company not found with ID: " + companyId));
 
-        // Create a new area entity
+        Integer nextAreaCode = generateNextAreaCode(companyId, floor.getFloorCode());
         Area area = new Area();
         area.setName(areaRequest.getName());
         area.setAreaCode(nextAreaCode);
+        area.setCompany(company);
         area.setFloor(floor);
         area.setBuilding(building);
 
-
-        return areaRepository.save(area);
+        return convertToAreaResponse(areaRepository.save(area));
     }
 
     /**
-     * Update an existing area and its associated floor.
+     * Update an existing area within a company.
      */
-    public Area updateArea(final Long id, final AreaRequest areaRequest) {
-        Area area = areaRepository.findByIdAndIsDeletedFalse(id)
+    public AreaResponse updateArea(final Long companyId, final Long id, final AreaRequest areaRequest) {
+        Validator.validateCompany(companyId);
+
+        Area area = areaRepository.findByIdAndIsDeletedFalseAndFloorBuildingCompanyId(id, companyId)
                 .orElseThrow(() -> new IllegalArgumentException(MessageConstants.AREA_NOT_FOUND));
 
-        Floor floor = floorRepository.findByIdAndIsDeletedFalse(areaRequest.getFloorId())
+        Floor floor = floorRepository.findByIdAndIsDeletedFalseAndBuildingCompanyId(areaRequest.getFloorId(), companyId)
                 .orElseThrow(() -> new IllegalArgumentException(MessageConstants.FLOOR_NOT_FOUND));
 
         area.setName(areaRequest.getName());
         area.setFloor(floor);
 
-        return areaRepository.save(area);
+        return convertToAreaResponse(areaRepository.save(area));
     }
 
     /**
-     * Soft-delete an area by setting its `isDeleted` flag to true.
+     * Soft-delete an area by setting its `isDeleted` flag to true within a company.
      */
-    public Area deleteArea(final Long id) {
-        Area area = areaRepository.findByIdAndIsDeletedFalse(id)
+    public AreaResponse deleteArea(final Long companyId, final Long id) {
+        Validator.validateCompany(companyId);
+
+        Area area = areaRepository.findByIdAndIsDeletedFalseAndFloorBuildingCompanyId(id, companyId)
                 .orElseThrow(() -> new IllegalArgumentException(MessageConstants.AREA_NOT_FOUND));
 
         area.setIsDeleted(true);
-        return areaRepository.save(area);
+        return convertToAreaResponse(areaRepository.save(area));
+    }
+
+    /**
+     * Convert Area entity to AreaResponse DTO.
+     */
+    public AreaResponse convertToAreaResponse(final Area area) {
+        return new AreaResponse(
+                area.getId(),
+                area.getName(),
+                area.getAreaCode(),
+                new CompanyResponse(
+                        area.getCompany().getId(),
+                        area.getCompany().getName(),
+                        area.getCompany().getAddress(),
+                        area.getCompany().getEmail(),
+                        area.getCompany().getPhone()
+                ),
+                new BuildingResponse(
+                        area.getBuilding().getId(),
+                        area.getBuilding().getName(),
+                        area.getBuilding().getBuildingCode())
+                ,
+                new FloorResponse(
+                        area.getFloor().getId(),
+                        area.getFloor().getName(),
+                        area.getFloor().getFloorCode()
+                )
+        );
     }
 }
-

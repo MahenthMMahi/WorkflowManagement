@@ -60,8 +60,8 @@ public class UserController {
             ), HttpStatus.INTERNAL_SERVER_ERROR);
         }
     }
-    @SecureEndpoint(roles = {"ADMIN", "SUPERVISOR"})
-    @PostMapping("/{companyId}/crete_user")
+//    @SecureEndpoint(roles = {"ADMIN", "SUPERVISOR"})
+    @PostMapping("/{companyId}/create_user")
     public ResponseEntity<ApiResponse<User>> createUser(@PathVariable final Long companyId,
                                                         @RequestBody final UserCreateUpdateRequest createRequest) {
         try {
