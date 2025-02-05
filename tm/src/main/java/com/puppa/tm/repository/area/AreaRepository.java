@@ -10,18 +10,31 @@ import java.util.List;
 import java.util.Optional;
 
 public interface AreaRepository extends JpaRepository<Area, Long> {
-    List<Area> findByIsDeletedFalse();
 
+    /**
+     * Find all non-deleted areas for a specific company.
+     */
+    @Query("SELECT a FROM Area a WHERE a.isDeleted = false AND a.floor.building.company.id = :companyId")
+    List<Area> findByIsDeletedFalseAndFloorBuildingCompanyId(@Param("companyId") Long companyId);
+
+    /**
+     * Find all non-deleted areas for a specific floor.
+     */
     List<Area> findByFloorAndIsDeletedFalse(Floor floor);
 
-    Optional<Area> findByIdAndIsDeletedFalse(Long id);
+    /**
+     * Find a non-deleted area by its ID and company ID.
+     */
+    @Query("SELECT a FROM Area a WHERE a.id = :id AND a.isDeleted = false AND a.floor.building.company.id = :companyId")
+    Optional<Area> findByIdAndIsDeletedFalseAndFloorBuildingCompanyId(@Param("id") Long id,
+                                                                      @Param("companyId") Long companyId);
 
+    /**
+     * Find the maximum area code for a specific floor within a range.
+     */
     @Query("SELECT MAX(a.areaCode) FROM Area a WHERE a.floor.floorCode = :floorCode " +
-            "AND a.areaCode BETWEEN :startCode AND :endCode AND " +
-            "a.isDeleted = false")
-    Integer findMaxAreaCodeInRange(@Param("floorCode") final Integer floorCode,
-                                   @Param("startCode") final Integer startCode,
-                                   @Param("endCode") final Integer endCode);
-
+            "AND a.areaCode BETWEEN :startCode AND :endCode AND a.isDeleted = false")
+    Integer findMaxAreaCodeInRange(@Param("floorCode") Integer floorCode,
+                                   @Param("startCode") Integer startCode,
+                                   @Param("endCode") Integer endCode);
 }
-

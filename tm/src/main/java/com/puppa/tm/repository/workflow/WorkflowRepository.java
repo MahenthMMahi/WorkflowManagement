@@ -10,13 +10,8 @@ import java.util.Optional;
 @Repository
 public interface WorkflowRepository extends JpaRepository<Workflow, Long> {
 
-    /**
-     * Find all non-deleted categories.
-     */
-    List<Workflow> findByIsDeletedFalse();
+    List<Workflow> findByCompanyIdAndIsDeletedFalse(Long companyId);
 
-    /**
-     * Find a single non-deleted category by its ID.
-     */
-    Optional<Workflow> findByIdAndIsDeletedFalse(Long id);
+    Optional<Workflow> findByIdAndCompanyIdAndIsDeletedFalse(Long id, Long companyId);
+
 }

@@ -1,23 +1,51 @@
 package com.puppa.tm.entity.user;
 
+import com.puppa.tm.config.security.Role;
 import jakarta.persistence.*;
 import lombok.Data;
-import lombok.NoArgsConstructor;
 
-@Entity
+import java.util.List;
+
 @Data
-@NoArgsConstructor
-@Table(name = "users")
+@Entity
+@Table(name = "users", uniqueConstraints = {
+        @UniqueConstraint(columnNames = {"email", "company_id", "username"}) // Ensure email is unique per company
+})
 public class User {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
-    private Long userid;
+    private Long id;
 
-    @Column(name = "user_name", nullable = false)
-    private String username;
-    @Column(nullable = false, unique = true, length = 150)
-    private String email;
+    @Column(nullable = false)
+    private String username; // Removed unique=true
+
+    @Column(nullable = false)
+    private String email; // Removed unique=true
 
     @Column(nullable = false)
     private String password;
+
+    @Column(nullable = false)
+    private String firstName;
+
+    @Column(nullable = false)
+    private String lastName;
+
+    @Column(nullable = false)
+    private Long companyId;
+
+    @ElementCollection
+    @CollectionTable(name = "user_workflows", joinColumns = @JoinColumn(name = "user_id"))
+    @Column(name = "workflow")
+    private List<Long> workflows;
+
+    @Column(nullable = false)
+    private boolean isDeleted;
+
+    @Enumerated(EnumType.STRING)
+    @Column(nullable = false)
+    private Role role;
+
+    private Long createdAt;
+    private Long updatedAt;
 }

@@ -26,6 +26,7 @@ public class MessageConstants {
     public static final String BUILDING_UPDATE_SUCCESS = "Building updated successfully.";
     public static final String BUILDING_DELETE_SUCCESS = "Building deleted successfully.";
     public static final String MAXIMUM_BUILDING_CODE_LIMIT_REACHED = "Maximum building code limit reached for the company.";
+    public static final String BUILDING_NAME_ALREADY_EXISTS = "Building Name Already exists";
 
     // Floor Messages
     public static final String FLOOR_FETCH_SUCCESS = "Floors fetched successfully.";
@@ -71,6 +72,25 @@ public class MessageConstants {
     public static final String ASSIGNEE_CREATE_FAILURE = "Failed to create assignee.";
     public static final String ASSIGNEE_UPDATE_SUCCESS = "Assignee updated successfully.";
     public static final String ASSIGNEE_DELETE_SUCCESS = "Assignee deleted successfully.";
+
+    public static final String USER_FETCH_SUCCESS = "Users fetched successfully.";
+    public static final String USER_FETCH_FAILURE = "Failed to fetch users.";
+    public static final String USER_CREATE_SUCCESS = "User created successfully.";
+    public static final String USER_CREATE_FAILURE = "Failed to create user.";
+    public static final String USER_UPDATE_SUCCESS = "User updated successfully.";
+    public static final String USER_DELETE_SUCCESS = "User deleted successfully.";
+    public static final String USER_FOUND = "User found.";
+    public static final String USER_ALREADY_EXISTS = "A user with this username or email already exists.";
+    public static final String USER_NOT_FOUND = "User not found.";
+    public static final String INVALID_CREDENTIALS = "Invalid username or password.";
+    public static final String LOGIN_SUCCESS = "Login successful.";
+    public static final String LOGIN_FAILURE = "Login failed. Invalid credentials.";
+
+    public static final String LOGOUT_SUCCESS = "Logout successful.";
+    public static final String LOGOUT_FAILURE = "Invalid or missing token.";
+
+    public static final String UNAUTHORIZED_ACCESS = "Unauthorized access";
+
 
 }
 

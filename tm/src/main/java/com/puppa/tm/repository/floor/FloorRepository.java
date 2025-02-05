@@ -11,8 +11,11 @@ import java.util.List;
 import java.util.Optional;
 
 public interface FloorRepository extends JpaRepository<Floor, Long> {
-    List<Floor> findByIsDeletedFalse();
-    List<Floor> findByBuildingAndIsDeletedFalse(final Building building);
+
+    List<Floor> findByIsDeletedFalseAndBuildingCompanyId(Long companyId);
+
+    Optional<Floor> findByIdAndIsDeletedFalseAndBuildingCompanyId(Long id, Long companyId);
+
     Optional<Floor> findByIdAndIsDeletedFalse(final Long id);
     @Query("SELECT MAX(f.floorCode) FROM Floor f WHERE f.building.id = :buildingId " +
             "AND f.floorCode BETWEEN :startFloorCode AND :endFloorCode " +

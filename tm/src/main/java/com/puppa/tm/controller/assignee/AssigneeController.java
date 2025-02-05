@@ -1,8 +1,9 @@
 package com.puppa.tm.controller.assignee;
 
-import com.puppa.tm.dto.common.ApiResponse;
 import com.puppa.tm.dto.assignee.AssigneeRequest;
-import com.puppa.tm.entity.assignee.Assignee;
+import com.puppa.tm.dto.assignee.AssigneeResponse;
+import com.puppa.tm.dto.common.ApiResponse;
+import com.puppa.tm.security.SecureEndpoint;
 import com.puppa.tm.service.assignee.AssigneeService;
 import com.puppa.tm.utility.constants.MessageConstants;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -15,6 +16,7 @@ import java.util.List;
 @RestController
 @RequestMapping("/assignee")
 public class AssigneeController {
+
     private final AssigneeService assigneeService;
 
     @Autowired
@@ -22,90 +24,73 @@ public class AssigneeController {
         this.assigneeService = assigneeService;
     }
 
-    @GetMapping
-    public ResponseEntity<ApiResponse<List<Assignee>>> getAllAssignees() {
+    @SecureEndpoint(roles = {"ADMIN", "SUPERVISOR", "USER"})
+    @GetMapping("/{companyId}/assignees")
+    public ResponseEntity<ApiResponse<List<AssigneeResponse>>> getAllAssigneesByCompany(@PathVariable final Long companyId) {
         try {
-            List<Assignee> assignees = assigneeService.getAllAssignees();
-            return ResponseEntity.ok(new ApiResponse<>(
-                    true, MessageConstants.ASSIGNEE_FETCH_SUCCESS, assignees
-            ));
+            List<AssigneeResponse> assignees = assigneeService.getAllAssignees(companyId);
+            return ResponseEntity.ok(new ApiResponse<>(true, MessageConstants.ASSIGNEE_FETCH_SUCCESS, assignees));
         } catch (Exception e) {
             e.printStackTrace();
-            return new ResponseEntity<>(new ApiResponse<>(
-                    false, MessageConstants.ASSIGNEE_FETCH_FAILURE, null
-            ), HttpStatus.INTERNAL_SERVER_ERROR);
+            return new ResponseEntity<>(new ApiResponse<>(false, MessageConstants.ASSIGNEE_FETCH_FAILURE, null), HttpStatus.INTERNAL_SERVER_ERROR);
         }
     }
 
-    @GetMapping("/{id}")
-    public ResponseEntity<ApiResponse<Assignee>> getAssigneeById(@PathVariable final Long id) {
+    @SecureEndpoint(roles = {"ADMIN", "SUPERVISOR", "USER"})
+    @GetMapping("/{companyId}/{id}")
+    public ResponseEntity<ApiResponse<AssigneeResponse>> getAssigneeById(@PathVariable final Long companyId,
+                                                                         @PathVariable final Long id) {
         try {
-            return assigneeService.getAssigneeById(id)
-                    .map(assignee -> ResponseEntity.ok(new ApiResponse<>(
-                            true, MessageConstants.ASSIGNEE_FOUND, assignee
-                    )))
-                    .orElse(new ResponseEntity<>(new ApiResponse<>(
-                            false, MessageConstants.ASSIGNEE_NOT_FOUND, null
-                    ), HttpStatus.NOT_FOUND));
+            return assigneeService.getAssigneeById(companyId, id)
+                    .map(assignee -> ResponseEntity.ok(new ApiResponse<>(true, MessageConstants.ASSIGNEE_FOUND, assignee)))
+                    .orElse(new ResponseEntity<>(new ApiResponse<>(false, MessageConstants.ASSIGNEE_NOT_FOUND, null), HttpStatus.NOT_FOUND));
         } catch (Exception e) {
             e.printStackTrace();
-            return new ResponseEntity<>(new ApiResponse<>(
-                    false, MessageConstants.ERROR_OCCURRED, null
-            ), HttpStatus.INTERNAL_SERVER_ERROR);
+            return new ResponseEntity<>(new ApiResponse<>(false, MessageConstants.ERROR_OCCURRED, null), HttpStatus.INTERNAL_SERVER_ERROR);
         }
     }
 
-    @PostMapping
-    public ResponseEntity<ApiResponse<Assignee>> createAssignee(@RequestBody final AssigneeRequest assigneeRequest) {
+    @SecureEndpoint(roles = {"ADMIN", "SUPERVISOR"})
+    @PostMapping("/{companyId}/create")
+    public ResponseEntity<ApiResponse<AssigneeResponse>> createAssignee(@PathVariable final Long companyId,
+                                                                        @RequestBody final AssigneeRequest assigneeRequest) {
         try {
-            Assignee createdAssignee = assigneeService.createAssignee(assigneeRequest);
-            return new ResponseEntity<>(new ApiResponse<>(
-                    true, MessageConstants.ASSIGNEE_CREATE_SUCCESS, createdAssignee
-            ), HttpStatus.CREATED);
+            AssigneeResponse createdAssignee = assigneeService.createAssignee(companyId, assigneeRequest);
+            return new ResponseEntity<>(new ApiResponse<>(true, MessageConstants.ASSIGNEE_CREATE_SUCCESS, createdAssignee), HttpStatus.CREATED);
         } catch (Exception e) {
             e.printStackTrace();
-            return new ResponseEntity<>(new ApiResponse<>(
-                    false, MessageConstants.ASSIGNEE_CREATE_FAILURE, null
-            ), HttpStatus.INTERNAL_SERVER_ERROR);
+            return new ResponseEntity<>(new ApiResponse<>(false, MessageConstants.ASSIGNEE_CREATE_FAILURE, null), HttpStatus.INTERNAL_SERVER_ERROR);
         }
     }
 
-    @PutMapping("/{id}")
-    public ResponseEntity<ApiResponse<Assignee>> updateAssignee(@PathVariable final Long id,
-                                                                @RequestBody final AssigneeRequest assigneeRequest) {
+    @SecureEndpoint(roles = {"ADMIN", "SUPERVISOR"})
+    @PutMapping("/{companyId}/{id}/update")
+    public ResponseEntity<ApiResponse<AssigneeResponse>> updateAssignee(@PathVariable final Long companyId,
+                                                                        @PathVariable final Long id,
+                                                                        @RequestBody final AssigneeRequest assigneeRequest) {
         try {
-            Assignee updatedAssignee = assigneeService.updateAssignee(id, assigneeRequest);
-            return ResponseEntity.ok(new ApiResponse<>(
-                    true, MessageConstants.ASSIGNEE_UPDATE_SUCCESS, updatedAssignee
-            ));
+            AssigneeResponse updatedAssignee = assigneeService.updateAssignee(companyId, id, assigneeRequest);
+            return ResponseEntity.ok(new ApiResponse<>(true, MessageConstants.ASSIGNEE_UPDATE_SUCCESS, updatedAssignee));
         } catch (IllegalArgumentException e) {
-            return new ResponseEntity<>(new ApiResponse<>(
-                    false, MessageConstants.ASSIGNEE_NOT_FOUND, null
-            ), HttpStatus.NOT_FOUND);
+            return new ResponseEntity<>(new ApiResponse<>(false, MessageConstants.ASSIGNEE_NOT_FOUND, null), HttpStatus.NOT_FOUND);
         } catch (Exception e) {
             e.printStackTrace();
-            return new ResponseEntity<>(new ApiResponse<>(
-                    false, MessageConstants.ERROR_OCCURRED, null
-            ), HttpStatus.INTERNAL_SERVER_ERROR);
+            return new ResponseEntity<>(new ApiResponse<>(false, MessageConstants.ERROR_OCCURRED, null), HttpStatus.INTERNAL_SERVER_ERROR);
         }
     }
 
-    @DeleteMapping("/{id}")
-    public ResponseEntity<ApiResponse<Assignee>> deleteAssignee(@PathVariable final Long id) {
+    @SecureEndpoint(roles = {"ADMIN"})
+    @DeleteMapping("/{companyId}/{id}/delete")
+    public ResponseEntity<ApiResponse<AssigneeResponse>> deleteAssignee(@PathVariable final Long companyId,
+                                                                        @PathVariable final Long id) {
         try {
-            Assignee deletedAssignee = assigneeService.deleteAssignee(id);
-            return ResponseEntity.ok(new ApiResponse<>(
-                    true, MessageConstants.ASSIGNEE_DELETE_SUCCESS, deletedAssignee
-            ));
+            AssigneeResponse deletedAssignee = assigneeService.deleteAssignee(companyId, id);
+            return ResponseEntity.ok(new ApiResponse<>(true, MessageConstants.ASSIGNEE_DELETE_SUCCESS, deletedAssignee));
         } catch (IllegalArgumentException e) {
-            return new ResponseEntity<>(new ApiResponse<>(
-                    false, MessageConstants.ASSIGNEE_NOT_FOUND, null
-            ), HttpStatus.NOT_FOUND);
+            return new ResponseEntity<>(new ApiResponse<>(false, MessageConstants.ASSIGNEE_NOT_FOUND, null), HttpStatus.NOT_FOUND);
         } catch (Exception e) {
             e.printStackTrace();
-            return new ResponseEntity<>(new ApiResponse<>(
-                    false, MessageConstants.ERROR_OCCURRED, null
-            ), HttpStatus.INTERNAL_SERVER_ERROR);
+            return new ResponseEntity<>(new ApiResponse<>(false, MessageConstants.ERROR_OCCURRED, null), HttpStatus.INTERNAL_SERVER_ERROR);
         }
     }
 }

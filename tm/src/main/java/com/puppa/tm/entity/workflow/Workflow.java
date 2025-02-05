@@ -1,6 +1,7 @@
 package com.puppa.tm.entity.workflow;
 
 import com.fasterxml.jackson.annotation.JsonIgnore;
+import com.puppa.tm.entity.company.Company;
 import jakarta.persistence.*;
 import lombok.Data;
 import org.hibernate.annotations.Type;
@@ -40,6 +41,9 @@ public class Workflow {
     @OneToMany(mappedBy = "workflow", cascade = CascadeType.ALL)
     private List<WorkflowStep> workflowSteps;
 
+    @ManyToOne
+    @JoinColumn(name = "company_id", nullable = false)
+    private Company company;
 
     @Column(name = "is_deleted", nullable = false)
     private Boolean isDeleted = false;
