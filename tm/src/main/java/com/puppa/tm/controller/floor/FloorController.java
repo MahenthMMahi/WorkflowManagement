@@ -4,9 +4,14 @@ import com.puppa.tm.dto.floor.FloorRequest;
 import com.puppa.tm.dto.floor.FloorResponse;
 import com.puppa.tm.dto.common.ApiResponse;
 import com.puppa.tm.entity.floor.Floor;
+import com.puppa.tm.entity.user.User;
+import com.puppa.tm.repository.user.UserRepository;
 import com.puppa.tm.security.SecureEndpoint;
 import com.puppa.tm.service.floor.FloorService;
+import com.puppa.tm.utility.common.AuthUtility;
 import com.puppa.tm.utility.constants.MessageConstants;
+import com.puppa.tm.utility.constants.RoleConstants;
+import jakarta.servlet.http.HttpServletRequest;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -25,12 +30,20 @@ public class FloorController {
     public FloorController(FloorService floorService) {
         this.floorService = floorService;
     }
+    @Autowired
+    private AuthUtility authUtility;
+    @Autowired
+    private UserRepository userRepository;
 
-    @SecureEndpoint(roles = {"ADMIN", "SUPERVISOR", "USER"})
-    @GetMapping("/{companyId}/floors")
-    public ResponseEntity<ApiResponse<List<FloorResponse>>> getAllFloorsByCompany(@PathVariable final Long companyId) {
+    @SecureEndpoint(roles = {RoleConstants.USER, RoleConstants.ADMIN, RoleConstants.SUPERVISOR})
+    @GetMapping()
+    public ResponseEntity<ApiResponse<List<FloorResponse>>> getAllFloorsByCompany(final HttpServletRequest request) {
         try {
-            List<Floor> floors = floorService.getAllFloors(companyId);
+            Long userId = authUtility.extractUserIdFromToken(request);
+            User user = userRepository.findById(userId)
+                    .orElseThrow(() -> new IllegalArgumentException(MessageConstants.USER_NOT_FOUND));
+
+            List<Floor> floors = floorService.getAllFloors(user.getCompanyId());
             List<FloorResponse> floorResponses = floors.stream()
                     .map(floor -> floorService.convertToFloorResponse(floor))
                     .collect(Collectors.toList());
@@ -41,12 +54,16 @@ public class FloorController {
         }
     }
 
-    @SecureEndpoint(roles = {"ADMIN", "SUPERVISOR", "USER"})
-    @GetMapping("/{companyId}/{id}")
-    public ResponseEntity<ApiResponse<FloorResponse>> getFloorById(@PathVariable final Long companyId,
+    @SecureEndpoint(roles = {RoleConstants.USER, RoleConstants.ADMIN, RoleConstants.SUPERVISOR})
+    @GetMapping("/{id}")
+    public ResponseEntity<ApiResponse<FloorResponse>> getFloorById(final HttpServletRequest request,
                                                                    @PathVariable final Long id) {
         try {
-            return floorService.getFloorById(companyId, id)
+            Long userId = authUtility.extractUserIdFromToken(request);
+            User user = userRepository.findById(userId)
+                    .orElseThrow(() -> new IllegalArgumentException(MessageConstants.USER_NOT_FOUND));
+
+            return floorService.getFloorById(user.getCompanyId(), id)
                     .map(floor -> ResponseEntity.ok(new ApiResponse<>(true, MessageConstants.FLOOR_FOUND, floorService.convertToFloorResponse(floor))))
                     .orElse(new ResponseEntity<>(new ApiResponse<>(false, MessageConstants.FLOOR_NOT_FOUND, null), HttpStatus.NOT_FOUND));
         } catch (Exception e) {
@@ -55,12 +72,16 @@ public class FloorController {
         }
     }
 
-    @SecureEndpoint(roles = {"ADMIN", "SUPERVISOR"})
-    @PostMapping("/{companyId}/create")
-    public ResponseEntity<ApiResponse<FloorResponse>> createFloor(@PathVariable final Long companyId,
+    @SecureEndpoint(roles = {RoleConstants.ADMIN, RoleConstants.SUPERVISOR})
+    @PostMapping()
+    public ResponseEntity<ApiResponse<FloorResponse>> createFloor(final HttpServletRequest request,
                                                                   @RequestBody final FloorRequest floorRequest) {
         try {
-            Floor createdFloor = floorService.createFloor(companyId, floorRequest);
+            Long userId = authUtility.extractUserIdFromToken(request);
+            User user = userRepository.findById(userId)
+                    .orElseThrow(() -> new IllegalArgumentException(MessageConstants.USER_NOT_FOUND));
+
+            Floor createdFloor = floorService.createFloor(user.getCompanyId(), floorRequest);
             FloorResponse floorResponse = floorService.convertToFloorResponse(createdFloor);
             return new ResponseEntity<>(new ApiResponse<>(true, MessageConstants.FLOOR_CREATE_SUCCESS, floorResponse), HttpStatus.CREATED);
         } catch (Exception e) {
@@ -69,13 +90,17 @@ public class FloorController {
         }
     }
 
-    @SecureEndpoint(roles = {"ADMIN", "SUPERVISOR"})
-    @PutMapping("/{companyId}/{id}/update")
-    public ResponseEntity<ApiResponse<FloorResponse>> updateFloor(@PathVariable final Long companyId,
+    @SecureEndpoint(roles = {RoleConstants.ADMIN, RoleConstants.SUPERVISOR})
+    @PutMapping("/{id}")
+    public ResponseEntity<ApiResponse<FloorResponse>> updateFloor(final HttpServletRequest request,
                                                                   @PathVariable final Long id,
                                                                   @RequestBody final FloorRequest floorRequest) {
         try {
-            Floor updatedFloor = floorService.updateFloor(companyId, id, floorRequest);
+            Long userId = authUtility.extractUserIdFromToken(request);
+            User user = userRepository.findById(userId)
+                    .orElseThrow(() -> new IllegalArgumentException(MessageConstants.USER_NOT_FOUND));
+
+            Floor updatedFloor = floorService.updateFloor(user.getCompanyId(), id, floorRequest);
             FloorResponse floorResponse = floorService.convertToFloorResponse(updatedFloor);
             return ResponseEntity.ok(new ApiResponse<>(true, MessageConstants.FLOOR_UPDATE_SUCCESS, floorResponse));
         } catch (IllegalArgumentException e) {
@@ -86,12 +111,16 @@ public class FloorController {
         }
     }
 
-    @SecureEndpoint(roles = {"ADMIN"})
-    @DeleteMapping("/{companyId}/{id}/delete")
-    public ResponseEntity<ApiResponse<FloorResponse>> deleteFloor(@PathVariable final Long companyId,
+    @SecureEndpoint(roles = {RoleConstants.ADMIN})
+    @DeleteMapping("/{id}")
+    public ResponseEntity<ApiResponse<FloorResponse>> deleteFloor(final HttpServletRequest request,
                                                                   @PathVariable final Long id) {
         try {
-            Floor deletedFloor = floorService.deleteFloor(companyId, id);
+            Long userId = authUtility.extractUserIdFromToken(request);
+            User user = userRepository.findById(userId)
+                    .orElseThrow(() -> new IllegalArgumentException(MessageConstants.USER_NOT_FOUND));
+
+            Floor deletedFloor = floorService.deleteFloor(user.getCompanyId(), id);
             FloorResponse floorResponse = floorService.convertToFloorResponse(deletedFloor);
             return ResponseEntity.ok(new ApiResponse<>(true, MessageConstants.FLOOR_DELETE_SUCCESS, floorResponse));
         } catch (IllegalArgumentException e) {

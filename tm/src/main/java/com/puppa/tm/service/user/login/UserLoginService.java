@@ -29,9 +29,9 @@ public class UserLoginService {
         this.jwtTokenUtil = jwtTokenUtil;
     }
 
-    public LoginResponse login(final Long companyId, final LoginRequest loginRequest) {
+    public LoginResponse login(final LoginRequest loginRequest) {
         // Find user by username or email
-        User user = userRepository.findUser(companyId, loginRequest.getUsernameOrEmail(), loginRequest.getUsernameOrEmail())
+        User user = userRepository.findUser(loginRequest.getUsernameOrEmail(), loginRequest.getUsernameOrEmail())
                 .orElseThrow(() -> new IllegalArgumentException(MessageConstants.INVALID_CREDENTIALS));
 
         // Validate password
@@ -41,6 +41,7 @@ public class UserLoginService {
 
         // Generate JWT token
         Map<String, Object> claims = new HashMap<>();
+        claims.put("userId", user.getId());
         claims.put("email", user.getEmail());
         claims.put("firstName", user.getFirstName());
         claims.put("lastName", user.getLastName());

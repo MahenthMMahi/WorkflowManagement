@@ -42,8 +42,8 @@ public interface UserRepository extends JpaRepository<User, Long> {
     /**
      * Find a user by username or email and ensure they are not deleted.
      */
-    @Query("SELECT u FROM User u WHERE u.companyId = :companyId AND (u.username = :username OR u.email = :email)")
-    Optional<User> findUser(@Param("companyId") Long companyId, @Param("username") String username, @Param("email") String email);
+    @Query("SELECT u FROM User u WHERE u.username = :username OR u.email = :email")
+    Optional<User> findUser(@Param("username") String username, @Param("email") String email);
 
 
     boolean existsByUsernameAndCompanyId(String username, Long companyId);

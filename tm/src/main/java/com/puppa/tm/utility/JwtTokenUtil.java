@@ -4,7 +4,9 @@ import io.jsonwebtoken.*;
 import io.jsonwebtoken.security.Keys;
 import org.springframework.stereotype.Component;
 
+import javax.crypto.spec.SecretKeySpec;
 import java.security.Key;
+import java.util.Base64;
 import java.util.Date;
 import java.util.List;
 import java.util.Map;
@@ -12,7 +14,9 @@ import java.util.Map;
 @Component
 public class JwtTokenUtil {
 
-    private final Key key = Keys.secretKeyFor(SignatureAlgorithm.HS256);
+    // Use the same secret key as AuthUtility
+    private static final String SECRET_KEY = "tD5QxL3D8Ko78Kvj+Z2sx12dL94+mB/V2lHhRZ5zXHk=";
+    private final Key key = new SecretKeySpec(Base64.getDecoder().decode(SECRET_KEY), SignatureAlgorithm.HS256.getJcaName());
     private static final long EXPIRATION_TIME = 24 * 60 * 60 * 1000; // 1 day
 
     // Generate the JWT Token
