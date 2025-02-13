@@ -3,10 +3,13 @@ package com.puppa.tm.controller.user;
 import com.puppa.tm.dto.common.ApiResponse;
 import com.puppa.tm.dto.user.UserCreateUpdateRequest;
 import com.puppa.tm.entity.user.User;
+import com.puppa.tm.repository.user.UserRepository;
 import com.puppa.tm.security.SecureEndpoint;
 import com.puppa.tm.service.user.UserService;
 import com.puppa.tm.utility.common.AuthUtility;
 import com.puppa.tm.utility.constants.MessageConstants;
+import com.puppa.tm.utility.constants.RoleConstants;
+import jakarta.servlet.http.HttpServletRequest;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -18,18 +21,25 @@ import java.util.List;
 @RequestMapping("/user")
 public class UserController {
     private final UserService userService;
-    private final AuthUtility authUtility;
+    @Autowired
+    public UserController(final UserService userService) {
+        this.userService = userService;
+    }
 
     @Autowired
-    public UserController(final UserService userService, final AuthUtility authUtility) {
-        this.userService = userService;
-        this.authUtility = authUtility;
-    }
-    @SecureEndpoint(roles = {"ADMIN", "SUPERVISOR"})
-    @GetMapping("/{companyId}/users")
-    public ResponseEntity<ApiResponse<List<User>>> getAllUsers(@PathVariable final Long companyId) {
+    private AuthUtility authUtility;
+    @Autowired
+    private UserRepository userRepository;
+    @SecureEndpoint(roles = {RoleConstants.USER, RoleConstants.ADMIN, RoleConstants.SUPERVISOR})
+    @GetMapping()
+    public ResponseEntity<ApiResponse<List<User>>> getAllUsers(final HttpServletRequest request) {
         try {
-            List<User> users = userService.getAllUsers(companyId);
+            Long userId = authUtility.extractUserIdFromToken(request);
+            User user = userRepository.findById(userId)
+                    .orElseThrow(() -> new IllegalArgumentException(MessageConstants.USER_NOT_FOUND));
+
+
+            List<User> users = userService.getAllUsers(user.getCompanyId());
             return ResponseEntity.ok(new ApiResponse<>(
                     true, MessageConstants.USER_FETCH_SUCCESS, users
             ));
@@ -41,12 +51,17 @@ public class UserController {
         }
     }
 
-    @SecureEndpoint(roles = {"ADMIN", "SUPERVISOR", "USER"})
-    @GetMapping("/{companyId}/{id}/get_user")
-    public ResponseEntity<ApiResponse<User>> getUserById(@PathVariable final Long companyId,
+    @SecureEndpoint(roles = {RoleConstants.USER, RoleConstants.ADMIN, RoleConstants.SUPERVISOR})
+    @GetMapping("/{id}")
+    public ResponseEntity<ApiResponse<User>> getUserById(final HttpServletRequest request,
                                                          @PathVariable final Long id) {
         try {
-            return userService.getUserById(id, companyId)
+            Long userId = authUtility.extractUserIdFromToken(request);
+            User authUser = userRepository.findById(userId)
+                    .orElseThrow(() -> new IllegalArgumentException(MessageConstants.USER_NOT_FOUND));
+
+
+            return userService.getUserById(id, authUser.getCompanyId())
                     .map(user -> ResponseEntity.ok(new ApiResponse<>(
                             true, MessageConstants.USER_FOUND, user
                     )))
@@ -60,8 +75,8 @@ public class UserController {
             ), HttpStatus.INTERNAL_SERVER_ERROR);
         }
     }
-//    @SecureEndpoint(roles = {"ADMIN", "SUPERVISOR"})
-    @PostMapping("/{companyId}/create_user")
+//    @SecureEndpoint(roles = {RoleConstants.ADMIN, RoleConstants.SUPERVISOR})
+    @PostMapping("/{companyId}")
     public ResponseEntity<ApiResponse<User>> createUser(@PathVariable final Long companyId,
                                                         @RequestBody final UserCreateUpdateRequest createRequest) {
         try {
@@ -76,13 +91,18 @@ public class UserController {
             ), HttpStatus.INTERNAL_SERVER_ERROR);
         }
     }
-    @SecureEndpoint(roles = {"ADMIN", "SUPERVISOR"})
-    @PutMapping("/{companyId}/{id}/update_user")
-    public ResponseEntity<ApiResponse<User>> updateUser(@PathVariable final Long companyId,
+    @SecureEndpoint(roles = {RoleConstants.ADMIN, RoleConstants.SUPERVISOR})
+    @PutMapping("/{id}")
+    public ResponseEntity<ApiResponse<User>> updateUser(final HttpServletRequest request,
                                                         @PathVariable final Long id,
                                                         @RequestBody final UserCreateUpdateRequest updateRequest) {
         try {
-            User updatedUser = userService.updateUser(companyId, id, updateRequest);
+            Long userId = authUtility.extractUserIdFromToken(request);
+            User user = userRepository.findById(userId)
+                    .orElseThrow(() -> new IllegalArgumentException(MessageConstants.USER_NOT_FOUND));
+
+
+            User updatedUser = userService.updateUser(user.getCompanyId(), id, updateRequest);
             return ResponseEntity.ok(new ApiResponse<>(
                     true, MessageConstants.USER_UPDATE_SUCCESS, updatedUser
             ));
@@ -97,12 +117,16 @@ public class UserController {
             ), HttpStatus.INTERNAL_SERVER_ERROR);
         }
     }
-    @SecureEndpoint(roles = {"ADMIN"})
-    @DeleteMapping("/{companyId}/{id}/delete_user")
-    public ResponseEntity<ApiResponse<User>> deleteUser(@PathVariable final Long companyId,
+    @SecureEndpoint(roles = {RoleConstants.ADMIN})
+    @DeleteMapping("/{id}")
+    public ResponseEntity<ApiResponse<User>> deleteUser(final HttpServletRequest request,
                                                         @PathVariable final Long id) {
         try {
-            User deletedUser = userService.deleteUser(companyId, id);
+            Long userId = authUtility.extractUserIdFromToken(request);
+            User user = userRepository.findById(userId)
+                    .orElseThrow(() -> new IllegalArgumentException(MessageConstants.USER_NOT_FOUND));
+
+            User deletedUser = userService.deleteUser(user.getCompanyId(), id);
             return ResponseEntity.ok(new ApiResponse<>(
                     true, MessageConstants.USER_DELETE_SUCCESS, deletedUser
             ));

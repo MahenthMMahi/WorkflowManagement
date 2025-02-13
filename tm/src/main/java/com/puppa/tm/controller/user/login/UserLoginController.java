@@ -22,12 +22,11 @@ public class UserLoginController {
     }
 
 
-    @PostMapping("{companyId}/login")
-    public ResponseEntity<ApiResponse<LoginResponse>> login(@PathVariable final Long companyId,
-                                                            @RequestBody final LoginRequest loginRequest) {
+    @PostMapping("login")
+    public ResponseEntity<ApiResponse<LoginResponse>> login(@RequestBody final LoginRequest loginRequest) {
         try {
             // Authenticate the user and generate the token
-            LoginResponse loginResponse = userLoginService.login(companyId, loginRequest);
+            LoginResponse loginResponse = userLoginService.login(loginRequest);
 
             // Return a success response
             return new ResponseEntity<>(new ApiResponse<>(

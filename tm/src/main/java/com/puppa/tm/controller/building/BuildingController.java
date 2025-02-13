@@ -3,9 +3,14 @@ package com.puppa.tm.controller.building;
 import com.puppa.tm.dto.building.BuildingRequest;
 import com.puppa.tm.dto.building.BuildingResponse;
 import com.puppa.tm.dto.common.ApiResponse;
+import com.puppa.tm.entity.user.User;
+import com.puppa.tm.repository.user.UserRepository;
 import com.puppa.tm.security.SecureEndpoint;
 import com.puppa.tm.service.building.BuildingService;
+import com.puppa.tm.utility.common.AuthUtility;
 import com.puppa.tm.utility.constants.MessageConstants;
+import com.puppa.tm.utility.constants.RoleConstants;
+import jakarta.servlet.http.HttpServletRequest;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -22,29 +27,40 @@ public class BuildingController {
     public BuildingController(BuildingService buildingService) {
         this.buildingService = buildingService;
     }
+    @Autowired
+    private AuthUtility authUtility;
+    @Autowired
+    private UserRepository userRepository;
 
-    @SecureEndpoint(roles = {"ADMIN", "SUPERVISOR"})
-    @GetMapping("/{companyId}/buildings")
-    public ResponseEntity<ApiResponse<List<BuildingResponse>>> getAllBuildingsByCompany(@PathVariable final Long companyId) {
+    @SecureEndpoint(roles = {RoleConstants.USER, RoleConstants.ADMIN, RoleConstants.SUPERVISOR})
+    @GetMapping
+    public ResponseEntity<ApiResponse<List<BuildingResponse>>> getAllBuildingsByCompany(final HttpServletRequest request) {
         try {
-            List<BuildingResponse> buildings = buildingService.getAllBuildingsByCompany(companyId);
-            return ResponseEntity.ok(new ApiResponse<>(
-                    true, MessageConstants.BUILDING_FETCH_SUCCESS, buildings
-            ));
+            Long userId = authUtility.extractUserIdFromToken(request);
+            User user = userRepository.findById(userId)
+                    .orElseThrow(() -> new IllegalArgumentException(MessageConstants.USER_NOT_FOUND));
+            List<BuildingResponse> buildings = buildingService.getAllBuildingsByCompany(user.getCompanyId());
+            return ResponseEntity.ok(new ApiResponse<>(true, MessageConstants.BUILDING_FETCH_SUCCESS, buildings));
+        } catch (IllegalArgumentException e) {
+            return ResponseEntity.status(HttpStatus.UNAUTHORIZED)
+                    .body(new ApiResponse<>(false, e.getMessage(), null));
         } catch (Exception e) {
             e.printStackTrace();
-            return new ResponseEntity<>(new ApiResponse<>(
-                    false, MessageConstants.BUILDING_FETCH_FAILURE, null
-            ), HttpStatus.INTERNAL_SERVER_ERROR);
+            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
+                    .body(new ApiResponse<>(false, MessageConstants.BUILDING_FETCH_FAILURE, null));
         }
     }
 
-    @SecureEndpoint(roles = {"ADMIN", "SUPERVISOR"})
-    @GetMapping("/{companyId}/{id}")
-    public ResponseEntity<ApiResponse<BuildingResponse>> getBuildingById(@PathVariable final Long companyId,
+
+    @SecureEndpoint(roles = {RoleConstants.USER, RoleConstants.ADMIN, RoleConstants.SUPERVISOR})
+    @GetMapping("/{id}")
+    public ResponseEntity<ApiResponse<BuildingResponse>> getBuildingById(final HttpServletRequest request,
                                                                          @PathVariable final Long id) {
         try {
-            return buildingService.getBuildingById(id, companyId)
+            Long userId = authUtility.extractUserIdFromToken(request);
+            User user = userRepository.findById(userId)
+                    .orElseThrow(() -> new IllegalArgumentException(MessageConstants.USER_NOT_FOUND));
+            return buildingService.getBuildingById(id, user.getCompanyId())
                     .map(building -> ResponseEntity.ok(new ApiResponse<>(
                             true, MessageConstants.BUILDING_FOUND, building
                     )))
@@ -59,12 +75,16 @@ public class BuildingController {
         }
     }
 
-    @SecureEndpoint(roles = {"ADMIN", "SUPERVISOR"})
-    @PostMapping("/{companyId}/create")
-    public ResponseEntity<ApiResponse<BuildingResponse>> createBuilding(@PathVariable final Long companyId,
+    @SecureEndpoint(roles = {RoleConstants.ADMIN, RoleConstants.SUPERVISOR})
+    @PostMapping()
+    public ResponseEntity<ApiResponse<BuildingResponse>> createBuilding(final HttpServletRequest request,
                                                                         @RequestBody final BuildingRequest buildingRequest) {
         try {
-            BuildingResponse createdBuilding = buildingService.createBuilding(companyId, buildingRequest);
+            Long userId = authUtility.extractUserIdFromToken(request);
+            User user = userRepository.findById(userId)
+                    .orElseThrow(() -> new IllegalArgumentException(MessageConstants.USER_NOT_FOUND));
+
+            BuildingResponse createdBuilding = buildingService.createBuilding(user.getCompanyId(), buildingRequest);
             return new ResponseEntity<>(new ApiResponse<>(
                     true, MessageConstants.BUILDING_CREATE_SUCCESS, createdBuilding
             ), HttpStatus.CREATED);
@@ -76,13 +96,17 @@ public class BuildingController {
         }
     }
 
-    @SecureEndpoint(roles = {"ADMIN"})
-    @PutMapping("/{companyId}/{id}/update")
-    public ResponseEntity<ApiResponse<BuildingResponse>> updateBuilding(@PathVariable final Long companyId,
+    @SecureEndpoint(roles = {RoleConstants.ADMIN, RoleConstants.SUPERVISOR})
+    @PutMapping("/{id}")
+    public ResponseEntity<ApiResponse<BuildingResponse>> updateBuilding(final HttpServletRequest request,
                                                                         @PathVariable final Long id,
                                                                         @RequestBody final BuildingRequest buildingRequest) {
         try {
-            BuildingResponse updatedBuilding = buildingService.updateBuilding(companyId, id, buildingRequest);
+            Long userId = authUtility.extractUserIdFromToken(request);
+            User user = userRepository.findById(userId)
+                    .orElseThrow(() -> new IllegalArgumentException(MessageConstants.USER_NOT_FOUND));
+
+            BuildingResponse updatedBuilding = buildingService.updateBuilding(user.getCompanyId(), id, buildingRequest);
             return ResponseEntity.ok(new ApiResponse<>(
                     true, MessageConstants.BUILDING_UPDATE_SUCCESS, updatedBuilding
             ));
@@ -94,12 +118,16 @@ public class BuildingController {
         }
     }
 
-    @SecureEndpoint(roles = {"ADMIN"})
-    @DeleteMapping("/{companyId}/{id}/delete")
-    public ResponseEntity<ApiResponse<BuildingResponse>> deleteBuilding(@PathVariable final Long companyId,
+    @SecureEndpoint(roles = {RoleConstants.ADMIN})
+    @DeleteMapping("/{id}")
+    public ResponseEntity<ApiResponse<BuildingResponse>> deleteBuilding(final HttpServletRequest request,
                                                                         @PathVariable final Long id) {
         try {
-            BuildingResponse deletedBuilding = buildingService.deleteBuilding(companyId, id);
+            Long userId = authUtility.extractUserIdFromToken(request);
+            User user = userRepository.findById(userId)
+                    .orElseThrow(() -> new IllegalArgumentException(MessageConstants.USER_NOT_FOUND));
+
+            BuildingResponse deletedBuilding = buildingService.deleteBuilding(user.getCompanyId(), id);
             return ResponseEntity.ok(new ApiResponse<>(
                     true, MessageConstants.BUILDING_DELETE_SUCCESS, deletedBuilding
             ));

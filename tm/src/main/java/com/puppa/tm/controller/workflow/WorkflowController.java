@@ -3,10 +3,15 @@ package com.puppa.tm.controller.workflow;
 import com.puppa.tm.dto.workflow.WorkflowRequest;
 import com.puppa.tm.dto.common.ApiResponse;
 import com.puppa.tm.dto.workflow.WorkflowResponse;
+import com.puppa.tm.entity.user.User;
 import com.puppa.tm.entity.workflow.Workflow;
+import com.puppa.tm.repository.user.UserRepository;
 import com.puppa.tm.security.SecureEndpoint;
 import com.puppa.tm.service.workflow.WorkflowService;
+import com.puppa.tm.utility.common.AuthUtility;
 import com.puppa.tm.utility.constants.MessageConstants;
+import com.puppa.tm.utility.constants.RoleConstants;
+import jakarta.servlet.http.HttpServletRequest;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -23,12 +28,20 @@ public class WorkflowController {
     public WorkflowController(WorkflowService workflowService) {
         this.workflowService = workflowService;
     }
+    @Autowired
+    private AuthUtility authUtility;
+    @Autowired
+    private UserRepository userRepository;
 
-    @SecureEndpoint(roles = {"ADMIN", "SUPERVISOR", "USER"})
-    @GetMapping("/{companyId}/workflows")
-    public ResponseEntity<ApiResponse<List<WorkflowResponse>>> getAllWorkflows(@PathVariable final Long companyId) {
+    @SecureEndpoint(roles = {RoleConstants.USER, RoleConstants.ADMIN, RoleConstants.SUPERVISOR})
+    @GetMapping()
+    public ResponseEntity<ApiResponse<List<WorkflowResponse>>> getAllWorkflows(final HttpServletRequest request) {
         try {
-            List<WorkflowResponse> workflows = workflowService.getAllWorkflowResponses(companyId);
+            Long userId = authUtility.extractUserIdFromToken(request);
+            User user = userRepository.findById(userId)
+                    .orElseThrow(() -> new IllegalArgumentException(MessageConstants.USER_NOT_FOUND));
+
+            List<WorkflowResponse> workflows = workflowService.getAllWorkflowResponses(user.getCompanyId());
             return ResponseEntity.ok(new ApiResponse<>(
                     true, MessageConstants.WORKFLOW_FETCH_SUCCESS, workflows
             ));
@@ -40,12 +53,15 @@ public class WorkflowController {
         }
     }
 
-    @SecureEndpoint(roles = {"ADMIN", "SUPERVISOR", "USER"})
-    @GetMapping("/{companyId}/{id}")
-    public ResponseEntity<ApiResponse<WorkflowResponse>> getWorkflowById(@PathVariable final Long companyId,
+    @SecureEndpoint(roles = {RoleConstants.USER, RoleConstants.ADMIN, RoleConstants.SUPERVISOR})
+    @GetMapping("/{id}")
+    public ResponseEntity<ApiResponse<WorkflowResponse>> getWorkflowById(final HttpServletRequest request,
                                                                          @PathVariable final Long id) {
         try {
-            return workflowService.getWorkflowResponseById(companyId, id)
+            Long userId = authUtility.extractUserIdFromToken(request);
+            User user = userRepository.findById(userId)
+                    .orElseThrow(() -> new IllegalArgumentException(MessageConstants.USER_NOT_FOUND));
+            return workflowService.getWorkflowResponseById(user.getCompanyId(), id)
                     .map(workflow -> ResponseEntity.ok(new ApiResponse<>(
                             true, MessageConstants.WORKFLOW_FOUND, workflow
                     )))
@@ -60,12 +76,16 @@ public class WorkflowController {
         }
     }
 
-    @SecureEndpoint(roles = {"ADMIN", "SUPERVISOR"})
-    @PostMapping("/{companyId}/create")
-    public ResponseEntity<ApiResponse<Workflow>> createWorkflow(@PathVariable final Long companyId,
+    @SecureEndpoint(roles = {RoleConstants.ADMIN, RoleConstants.SUPERVISOR})
+    @PostMapping()
+    public ResponseEntity<ApiResponse<Workflow>> createWorkflow(final HttpServletRequest request,
                                                                 @RequestBody final WorkflowRequest workflowRequest) {
         try {
-            Workflow createdWorkflow = workflowService.createWorkflow(companyId, workflowRequest);
+            Long userId = authUtility.extractUserIdFromToken(request);
+            User user = userRepository.findById(userId)
+                    .orElseThrow(() -> new IllegalArgumentException(MessageConstants.USER_NOT_FOUND));
+
+            Workflow createdWorkflow = workflowService.createWorkflow(user.getCompanyId(), workflowRequest);
             return new ResponseEntity<>(new ApiResponse<>(
                     true, MessageConstants.WORKFLOW_CREATE_SUCCESS, createdWorkflow
             ), HttpStatus.CREATED);
@@ -77,13 +97,17 @@ public class WorkflowController {
         }
     }
 
-    @SecureEndpoint(roles = {"ADMIN", "SUPERVISOR"})
-    @PutMapping("/{companyId}/{id}/update")
-    public ResponseEntity<ApiResponse<Workflow>> updateWorkflow(@PathVariable final Long companyId,
+    @SecureEndpoint(roles = {RoleConstants.ADMIN, RoleConstants.SUPERVISOR})
+    @PutMapping("/{id}")
+    public ResponseEntity<ApiResponse<Workflow>> updateWorkflow(final HttpServletRequest request,
                                                                 @PathVariable final Long id,
                                                                 @RequestBody final WorkflowRequest workflowRequest) {
         try {
-            Workflow updatedWorkflow = workflowService.updateWorkflow(companyId, id, workflowRequest);
+            Long userId = authUtility.extractUserIdFromToken(request);
+            User user = userRepository.findById(userId)
+                    .orElseThrow(() -> new IllegalArgumentException(MessageConstants.USER_NOT_FOUND));
+
+            Workflow updatedWorkflow = workflowService.updateWorkflow(user.getCompanyId(), id, workflowRequest);
             return ResponseEntity.ok(new ApiResponse<>(
                     true, MessageConstants.WORKFLOW_UPDATE_SUCCESS, updatedWorkflow
             ));
@@ -99,12 +123,16 @@ public class WorkflowController {
         }
     }
 
-    @SecureEndpoint(roles = {"ADMIN"})
-    @DeleteMapping("/{companyId}/{id}/delete")
-    public ResponseEntity<ApiResponse<Workflow>> deleteWorkflow(@PathVariable final Long companyId,
+    @SecureEndpoint(roles = {RoleConstants.ADMIN})
+    @DeleteMapping("/{id}")
+    public ResponseEntity<ApiResponse<Workflow>> deleteWorkflow(final HttpServletRequest request,
                                                                 @PathVariable final Long id) {
         try {
-            Workflow deletedWorkflow = workflowService.deleteWorkflow(companyId, id);
+            Long userId = authUtility.extractUserIdFromToken(request);
+            User user = userRepository.findById(userId)
+                    .orElseThrow(() -> new IllegalArgumentException(MessageConstants.USER_NOT_FOUND));
+
+            Workflow deletedWorkflow = workflowService.deleteWorkflow(user.getCompanyId(), id);
             return ResponseEntity.ok(new ApiResponse<>(
                     true, MessageConstants.WORKFLOW_DELETE_SUCCESS, deletedWorkflow
             ));
