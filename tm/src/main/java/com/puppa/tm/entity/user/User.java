@@ -4,6 +4,7 @@ import com.puppa.tm.config.security.Role;
 import jakarta.persistence.*;
 import lombok.Data;
 
+import java.time.LocalDateTime;
 import java.util.List;
 
 @Data
@@ -46,6 +47,9 @@ public class User {
     @Column(nullable = false)
     private Role role;
 
-    private Long createdAt;
-    private Long updatedAt;
+    @Column(nullable = false)
+    private LocalDateTime createdAt;
+
+    @Column(nullable = false)
+    private LocalDateTime updatedAt;
 }
