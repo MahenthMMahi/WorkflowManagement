@@ -76,7 +76,7 @@ public class AssigneeController {
             User user = userRepository.findById(userId)
                     .orElseThrow(() -> new IllegalArgumentException(MessageConstants.USER_NOT_FOUND));
 
-            AssigneeResponse createdAssignee = assigneeService.createAssignee(user.getCompanyId(), assigneeRequest);
+            AssigneeResponse createdAssignee = assigneeService.createAssignee(user, assigneeRequest);
             return new ResponseEntity<>(new ApiResponse<>(true, MessageConstants.ASSIGNEE_CREATE_SUCCESS, createdAssignee), HttpStatus.CREATED);
         } catch (Exception e) {
             e.printStackTrace();
@@ -94,7 +94,7 @@ public class AssigneeController {
             User user = userRepository.findById(userId)
                     .orElseThrow(() -> new IllegalArgumentException(MessageConstants.USER_NOT_FOUND));
 
-            AssigneeResponse updatedAssignee = assigneeService.updateAssignee(user.getCompanyId(), id, assigneeRequest);
+            AssigneeResponse updatedAssignee = assigneeService.updateAssignee(user, id, assigneeRequest);
             return ResponseEntity.ok(new ApiResponse<>(true, MessageConstants.ASSIGNEE_UPDATE_SUCCESS, updatedAssignee));
         } catch (IllegalArgumentException e) {
             return new ResponseEntity<>(new ApiResponse<>(false, MessageConstants.ASSIGNEE_NOT_FOUND, null), HttpStatus.NOT_FOUND);

@@ -102,7 +102,6 @@ public class AssigneeService {
         assignee.setUpdatedAt(LocalDateTime.now());
         assignee.setUpdatedBy(user);
 
-
         Assignee updatedAssignee = assigneeRepository.save(assignee);
         return convertToAssigneeResponse(updatedAssignee);
     }
@@ -140,6 +139,12 @@ public class AssigneeService {
         response.setName(assignee.getName());
         response.setPhone(assignee.getPhone());
         response.setGender(assignee.getGender());
+        response.setStatus(assignee.getStatus());
+        response.setWorkLoadIndex(assignee.getWorkLoadIndex());
+        response.setCreatedBy(assignee.getCreatedBy() != null ? assignee.getCreatedBy().getUsername() : null);
+        response.setUpdatedBy(assignee.getUpdatedBy() != null ? assignee.getUpdatedBy().getUsername() : null);
+        response.setCreatedAt(assignee.getCreatedAt());
+        response.setUpdatedAt(assignee.getUpdatedAt());
 
         // Mapping AreaResponse assuming Assignee has a reference to Area entity
         if (assignee.getHomeLocation() != null) {
@@ -162,8 +167,6 @@ public class AssigneeService {
             );
             response.setCompany(companyResponse);
         }
-
         return response;
     }
-
 }
