@@ -2,7 +2,10 @@ package com.puppa.tm.dto.assignee;
 
 import com.puppa.tm.dto.area.AreaResponse;
 import com.puppa.tm.dto.company.CompanyResponse;
+import com.puppa.tm.utility.assignee.AssigneeStatus;
 import lombok.Data;
+
+import java.time.LocalDateTime;
 
 @Data
 public class AssigneeResponse {
@@ -12,6 +15,12 @@ public class AssigneeResponse {
     private String gender;
     private AreaResponse homeLocation;
     private CompanyResponse company;
+    private AssigneeStatus status;
+    private Integer workLoadIndex;
+    private String createdBy;
+    private String updatedBy;
+    private LocalDateTime createdAt;
+    private LocalDateTime updatedAt;
 
     public AssigneeResponse() {
     }
