@@ -52,6 +52,9 @@ public class UserService {
         // Check if the user already exists
         Validator.validateUserUniqueness(request.getUsername(), request.getEmail(), companyId);
 
+        // Validate workflows
+        Validator.validateWorkflows(request.getWorkflows(), companyId);
+
         // Encrypt the password
         String encryptedPassword = passwordEncoder.encode(request.getPassword());
 
@@ -66,6 +69,7 @@ public class UserService {
         user.setCreatedAt(LocalDateTime.now());
         user.setUpdatedAt(LocalDateTime.now());
         user.setRole(request.getRole());
+        user.setWorkflows(request.getWorkflows());
         user.setDeleted(false);
 
         return userRepository.save(user);
@@ -83,6 +87,9 @@ public class UserService {
 
         // Validate the user request fields
         Validator.validateUserRequest(request);
+
+        // Validate workflows
+        Validator.validateWorkflows(request.getWorkflows(), companyId);
 
         User user = userRepository.findByIdAndIsDeletedFalseAndCompanyId(userId, companyId)
                 .orElseThrow(() -> new IllegalArgumentException(MessageConstants.USER_NOT_FOUND));
@@ -104,9 +111,13 @@ public class UserService {
             user.setRole(request.getRole());
         }
 
+        // Update workflows if provided
+        if (request.getWorkflows() != null) {
+            user.setWorkflows(request.getWorkflows());
+        }
+
         return userRepository.save(user);
     }
-
 
     /**
      * Soft-delete a user by setting its `isDeleted` flag to true.

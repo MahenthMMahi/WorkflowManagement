@@ -106,3 +106,27 @@ redis-cli ping
 - **Swagger:** Uses `springdoc-openapi` for auto-generating API docs.
 
 ---
+
+📝 Seed Data
+The application uses initial seed data for companies, users, buildings, floors, and areas. This data is defined in the DataSeeder class.
+
+User emails and passwords:
+
+Email: john.doe@example.com | Password: password123
+
+Email: jane.doe@example.com | Password: password123
+
+Important:
+If you make any changes to the following repositories, you must update the DataSeeder class accordingly:
+
+CompanyRepository
+
+UserRepository
+
+BuildingRepository
+
+FloorRepository
+
+AreaRepository
+
+Failure to do so may result in inconsistent seed data or application errors.
