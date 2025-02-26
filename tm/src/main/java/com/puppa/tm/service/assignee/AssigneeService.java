@@ -7,13 +7,17 @@ import com.puppa.tm.dto.company.CompanyResponse;
 import com.puppa.tm.entity.area.Area;
 import com.puppa.tm.entity.assignee.Assignee;
 import com.puppa.tm.entity.company.Company;
+import com.puppa.tm.entity.user.User;
 import com.puppa.tm.repository.assignee.AssigneeRepository;
 import com.puppa.tm.repository.area.AreaRepository;
 import com.puppa.tm.repository.company.CompanyRepository;
 import com.puppa.tm.utility.constants.MessageConstants;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
+import com.puppa.tm.utility.assignee.AssigneeStatus;
 
+
+import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Optional;
 import java.util.stream.Collectors;
@@ -54,11 +58,11 @@ public class AssigneeService {
     /**
      * Create a new assignee and associate it with a home location and company.
      */
-    public AssigneeResponse createAssignee(final Long companyId, final AssigneeRequest assigneeRequest) {
-        Company company = validateCompany(companyId);
+    public AssigneeResponse createAssignee(final User user, final AssigneeRequest assigneeRequest) {
+        Company company = validateCompany(user.getCompanyId());
 
         Area homeLocation = areaRepository.findByIdAndIsDeletedFalseAndFloorBuildingCompanyId(
-                        assigneeRequest.getHomeLocation(), companyId)
+                        assigneeRequest.getHomeLocation(), user.getCompanyId())
                 .orElseThrow(() -> new IllegalArgumentException(MessageConstants.AREA_NOT_FOUND));
 
         Assignee assignee = new Assignee();
@@ -67,6 +71,12 @@ public class AssigneeService {
         assignee.setGender(assigneeRequest.getGender());
         assignee.setHomeLocation(homeLocation);
         assignee.setCompany(company);
+        assignee.setStatus(AssigneeStatus.OFF_DUTY);
+        assignee.setWorkLoadIndex(0);
+        assignee.setCreatedBy(user);
+        assignee.setUpdatedBy(user);
+        assignee.setCreatedAt(LocalDateTime.now());
+        assignee.setUpdatedAt(LocalDateTime.now());
 
         Assignee savedAssignee = assigneeRepository.save(assignee);
         return convertToAssigneeResponse(savedAssignee);
@@ -75,20 +85,23 @@ public class AssigneeService {
     /**
      * Update an existing assignee's details and home location within a company.
      */
-    public AssigneeResponse updateAssignee(final Long companyId, final Long id, final AssigneeRequest assigneeRequest) {
-        validateCompany(companyId);
+    public AssigneeResponse updateAssignee(final User user, final Long id, final AssigneeRequest assigneeRequest) {
+        validateCompany(user.getCompanyId());
 
-        Assignee assignee = assigneeRepository.findByIdAndIsDeletedFalseAndCompanyId(id, companyId)
+        Assignee assignee = assigneeRepository.findByIdAndIsDeletedFalseAndCompanyId(id, user.getCompanyId())
                 .orElseThrow(() -> new IllegalArgumentException(MessageConstants.ASSIGNEE_NOT_FOUND));
 
         Area homeLocation = areaRepository.findByIdAndIsDeletedFalseAndFloorBuildingCompanyId(
-                        assigneeRequest.getHomeLocation(), companyId)
+                        assigneeRequest.getHomeLocation(), user.getCompanyId())
                 .orElseThrow(() -> new IllegalArgumentException(MessageConstants.AREA_NOT_FOUND));
 
         assignee.setName(assigneeRequest.getName());
         assignee.setPhone(assigneeRequest.getPhone());
         assignee.setGender(assigneeRequest.getGender());
         assignee.setHomeLocation(homeLocation);
+        assignee.setUpdatedAt(LocalDateTime.now());
+        assignee.setUpdatedBy(user);
+
 
         Assignee updatedAssignee = assigneeRepository.save(assignee);
         return convertToAssigneeResponse(updatedAssignee);

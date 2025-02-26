@@ -59,7 +59,7 @@ The app should now be running on:
 
 ### **Swagger UI**
 Swagger documentation can be accessed at:
-- [http://localhost:8080/swagger-ui.html](http://localhost:8080/swagger-ui.html)
+- [http://localhost:8080/swagger-ui/index.html](http://localhost:8080/swagger-ui/index.html)
 
 ### **CORS Configuration**
 The backend allows requests from the frontend at:
@@ -71,8 +71,8 @@ The backend allows requests from the frontend at:
 
 To build and run the app using Docker:
 ```bash
-docker build -t puppa-transport-management .
-docker run -p 8080:8080 puppa-transport-management
+docker compose build
+docker compose up
 ```
 You can also use Docker Compose if you have a `docker-compose.yml` file.
 
