@@ -5,11 +5,14 @@ import com.puppa.tm.dto.user.UserCreateUpdateRequest;
 import com.puppa.tm.repository.building.BuildingRepository;
 import com.puppa.tm.repository.company.CompanyRepository;
 import com.puppa.tm.repository.user.UserRepository;
+import com.puppa.tm.repository.workflow.WorkflowRepository;
 import com.puppa.tm.utility.constants.MessageConstants;
 import com.puppa.tm.utility.exception.ValidationException;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Component;
 import org.springframework.util.StringUtils;
+
+import java.util.List;
 
 @Component
 public class Validator {
@@ -18,12 +21,15 @@ public class Validator {
     private static UserRepository userRepository;
     private static BuildingRepository buildingRepository;
 
+    private static WorkflowRepository workflowRepository;
+
     @Autowired
     public Validator(final CompanyRepository companyRepository, final UserRepository userRepository,
-                     final BuildingRepository buildingRepository) {
+                     final BuildingRepository buildingRepository, final WorkflowRepository workflowRepository) {
         Validator.companyRepository = companyRepository;
         Validator.userRepository = userRepository;
         Validator.buildingRepository = buildingRepository;
+        Validator.workflowRepository = workflowRepository;
     }
 
     /**
@@ -117,6 +123,25 @@ public class Validator {
         boolean buildingExists = buildingRepository.existsByNameAndIsDeletedFalseAndCompanyId(name, companyId);
         if (buildingExists) {
             throw new ValidationException(MessageConstants.BUILDING_NAME_ALREADY_EXISTS);
+        }
+    }
+
+    /**
+     * Validates if all workflows exist and are active within the specified company.
+     *
+     * @param workflowIds The list of workflow IDs to validate.
+     * @param companyId   The company ID associated with the workflows.
+     * @throws ValidationException If any workflow does not exist or is inactive.
+     */
+    public static void validateWorkflows(final List<Long> workflowIds, final Long companyId) {
+        if (workflowIds == null || workflowIds.isEmpty()) {
+            throw new ValidationException("Workflows list cannot be empty.");
+        }
+        for (Long workflowId : workflowIds) {
+            boolean workflowExists = workflowRepository.existsByIdAndCompanyId(workflowId, companyId);
+            if (!workflowExists) {
+                throw new ValidationException("Invalid workflow ID: " + workflowId);
+            }
         }
     }
 }

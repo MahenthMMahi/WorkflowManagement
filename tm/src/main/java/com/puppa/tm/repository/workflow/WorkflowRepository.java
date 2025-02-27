@@ -10,8 +10,9 @@ import java.util.Optional;
 @Repository
 public interface WorkflowRepository extends JpaRepository<Workflow, Long> {
 
-    List<Workflow> findByCompanyIdAndIsDeletedFalse(Long companyId);
+    List<Workflow> findByCompanyIdAndIsDeletedFalse(final Long companyId);
 
-    Optional<Workflow> findByIdAndCompanyIdAndIsDeletedFalse(Long id, Long companyId);
+    Optional<Workflow> findByIdAndCompanyIdAndIsDeletedFalse(final Long id, final Long companyId);
 
+    boolean existsByIdAndCompanyId(final Long workflowId, final Long companyId);
 }
