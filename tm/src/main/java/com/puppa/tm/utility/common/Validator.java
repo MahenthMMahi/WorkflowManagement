@@ -4,6 +4,7 @@ import com.puppa.tm.dto.building.BuildingRequest;
 import com.puppa.tm.dto.user.UserCreateUpdateRequest;
 import com.puppa.tm.repository.building.BuildingRepository;
 import com.puppa.tm.repository.company.CompanyRepository;
+import com.puppa.tm.repository.customField.FieldTypeRepository;
 import com.puppa.tm.repository.user.UserRepository;
 import com.puppa.tm.repository.workflow.WorkflowRepository;
 import com.puppa.tm.utility.constants.MessageConstants;
@@ -13,6 +14,7 @@ import org.springframework.stereotype.Component;
 import org.springframework.util.StringUtils;
 
 import java.util.List;
+import java.util.Set;
 
 @Component
 public class Validator {
@@ -20,16 +22,18 @@ public class Validator {
     private static CompanyRepository companyRepository;
     private static UserRepository userRepository;
     private static BuildingRepository buildingRepository;
-
     private static WorkflowRepository workflowRepository;
+    private static FieldTypeRepository fieldTypeRepository;
 
     @Autowired
     public Validator(final CompanyRepository companyRepository, final UserRepository userRepository,
-                     final BuildingRepository buildingRepository, final WorkflowRepository workflowRepository) {
+                     final BuildingRepository buildingRepository, final WorkflowRepository workflowRepository,
+                     final FieldTypeRepository fieldTypeRepository) {
         Validator.companyRepository = companyRepository;
         Validator.userRepository = userRepository;
         Validator.buildingRepository = buildingRepository;
         Validator.workflowRepository = workflowRepository;
+        Validator.fieldTypeRepository = fieldTypeRepository;
     }
 
     /**
@@ -142,6 +146,14 @@ public class Validator {
             if (!workflowExists) {
                 throw new ValidationException("Invalid workflow ID: " + workflowId);
             }
+        }
+    }
+
+    public static void validateCustomFieldType(final Set<Integer> typeIds) {;
+        for (Integer typeId : typeIds) {
+            boolean workFlowFieldTypeExist = fieldTypeRepository.existsById(typeId);
+            if (!workFlowFieldTypeExist)
+                throw new ValidationException("Invalid custom field typeId: " + typeId);
         }
     }
 }

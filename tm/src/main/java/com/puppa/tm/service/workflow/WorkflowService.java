@@ -1,13 +1,16 @@
 package com.puppa.tm.service.workflow;
 
-import com.puppa.tm.dto.workflow.AssociatedWorkflowResponse;
-import com.puppa.tm.dto.workflow.WorkflowRequest;
-import com.puppa.tm.dto.workflow.WorkflowResponse;
-import com.puppa.tm.dto.workflow.WorkFlowStepResponse;
+import com.puppa.tm.dto.workflow.*;
 import com.puppa.tm.entity.company.Company;
+import com.puppa.tm.entity.customField.FieldType;
+import com.puppa.tm.entity.customField.Item;
+import com.puppa.tm.entity.customField.Label;
 import com.puppa.tm.entity.workflow.Workflow;
 import com.puppa.tm.entity.workflow.WorkflowStep;
 import com.puppa.tm.repository.company.CompanyRepository;
+import com.puppa.tm.repository.customField.FieldTypeRepository;
+import com.puppa.tm.repository.customField.ItemRepository;
+import com.puppa.tm.repository.customField.LabelRepository;
 import com.puppa.tm.repository.workflow.WorkflowRepository;
 import com.puppa.tm.utility.common.Validator;
 import com.puppa.tm.utility.constants.MessageConstants;
@@ -16,7 +19,9 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 import java.util.stream.Collectors;
 
 @Service
@@ -24,12 +29,19 @@ public class WorkflowService {
 
     private final WorkflowRepository workflowRepository;
     private final CompanyRepository companyRepository;
+    private final LabelRepository labelRepository;
+    private final ItemRepository itemRepository;
+    private final FieldTypeRepository fieldTypeRepository;
 
     @Autowired
-    public WorkflowService(final WorkflowRepository workflowRepository,
-                           final CompanyRepository companyRepository) {
+    public WorkflowService(final WorkflowRepository workflowRepository, final CompanyRepository companyRepository,
+                           final LabelRepository labelRepository, final ItemRepository itemRepository,
+                           final FieldTypeRepository fieldTypeRepository) {
         this.workflowRepository = workflowRepository;
         this.companyRepository = companyRepository;
+        this.labelRepository = labelRepository;
+        this.itemRepository = itemRepository;
+        this.fieldTypeRepository = fieldTypeRepository;
     }
 
 
@@ -123,12 +135,52 @@ public class WorkflowService {
     }
 
     /**
+     * Insert custom fields
+     * @param customFields
+     * @param workflow
+     */
+    @Transactional
+    public void insertCustomFields (final Map<Integer, List<WorkFlowCustomFieldLabel>> customFields,
+                                    final Workflow workflow) {
+        if (customFields != null && !customFields.isEmpty()) {
+            final Set<Integer> customFieldTypeIds = customFields.keySet();
+            customFieldTypeIds.forEach(customFieldTypeId -> {
+                final FieldType fieldType = fieldTypeRepository.getReferenceById(customFieldTypeId);
+                final List<WorkFlowCustomFieldLabel> customField = customFields.get(customFieldTypeId);
+                customField.forEach(label -> {
+                    final String customLabel = label.getLabel();
+                    final Label customLabelObj = new Label();
+                    customLabelObj.setCompany(workflow.getCompany());
+                    customLabelObj.setFieldType(fieldType);
+                    customLabelObj.setName(customLabel);
+                    labelRepository.save(customLabelObj);
+                    final List<Label> latestLabels = labelRepository.findLatestLabelsByCompany(workflow.getCompany());
+                    final Label latestLabel = latestLabels.isEmpty() ? null : latestLabels.get(0);
+
+                    label.getItems().forEach(item -> {
+                        final Item item1 = new Item();
+                        item1.setCompany(workflow.getCompany());
+                        item1.setLabel(latestLabel);
+                        item1.setValue(item);
+                        item1.setWorkFlowId(workflow.getId());
+                        itemRepository.save(item1);
+                    });
+                });
+            });
+        }
+    }
+
+    /**
      * Create a new workflow.
      */
     @Transactional
     public Workflow createWorkflow(final Long companyId, final WorkflowRequest workflowRequest) {
         // Validate the company
         Validator.validateCompany(companyId);
+
+        if (workflowRequest.getCustomFields() != null && !workflowRequest.getCustomFields().isEmpty()) {
+            Validator.validateCustomFieldType(workflowRequest.getCustomFields().keySet());
+        }
 
         // Retrieve associated workflows by their IDs
         List<Workflow> associatedCategories = workflowRequest.getAssociatedWorkflows() == null
@@ -168,6 +220,7 @@ public class WorkflowService {
 
         // Save the new workflow
         Workflow savedWorkflow = workflowRepository.save(workflow);
+        insertCustomFields(workflowRequest.getCustomFields(), workflow);
 
         // Ensure associated workflows are updated for mutual relationships
         if (savedWorkflow.getWorkflows() != null && !savedWorkflow.getWorkflows().isEmpty()) {
