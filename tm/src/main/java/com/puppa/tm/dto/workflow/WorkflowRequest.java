@@ -5,6 +5,7 @@ import com.fasterxml.jackson.databind.annotation.JsonNaming;
 import lombok.Data;
 
 import java.util.List;
+import java.util.Map;
 
 @Data
 @JsonNaming(PropertyNamingStrategies.SnakeCaseStrategy.class)
@@ -14,4 +15,6 @@ public class WorkflowRequest {
     private boolean autoAssignment;
     private boolean isClubbedWithOtherWorkflows;
     private List<Long> associatedWorkflows;
-    private List<WorkFlowStepRequest> stepRequests;}
+    private List<WorkFlowStepRequest> stepRequests;
+    private Map<Integer, List<WorkFlowCustomFieldLabel>> customFields;
+}
