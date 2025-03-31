@@ -1,6 +1,7 @@
 package com.puppa.tm.entity.customField;
 
 import com.puppa.tm.entity.company.Company;
+import com.puppa.tm.entity.workflow.Workflow;
 import jakarta.persistence.*;
 import lombok.AllArgsConstructor;
 import lombok.Data;
@@ -27,6 +28,7 @@ public class Item {
     @JoinColumn(name = "company_id", nullable = false)
     private Company company;
 
-    @Column(name = "workflow_id")
-    private Long workFlowId;
+    @ManyToOne  // Instead of just a Long field
+    @JoinColumn(name = "workflow_id", nullable = false)
+    private Workflow workflow;
 }

@@ -15,4 +15,6 @@ public class WorkflowResponse {
     private List<AssociatedWorkflowResponse> associatedWorkflows;
     private JsonNode nodeStructure;
     private JsonNode nodePositions;
+    private List<CustomFieldResponse> customFields;
+
 }
