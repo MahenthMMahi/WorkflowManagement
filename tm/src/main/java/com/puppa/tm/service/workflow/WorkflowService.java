@@ -75,6 +75,10 @@ public class WorkflowService {
         response.setClubbedWithOtherWorkflows(workflow.isClubbedWithOtherWorkflows());
         response.setWorkflowSteps(mapToWorkflowStepResponses(workflow.getWorkflowSteps())); // Map steps
         response.setAssociatedWorkflows(mapToAssociatedWorkflowResponses(workflow.getWorkflows())); // Map associated workflows
+        response.setNodeStructure(workflow.getNodeStructure());
+        response.setNodePositions(workflow.getNodePositions());
+
+
         return response;
     }
 
@@ -88,8 +92,7 @@ public class WorkflowService {
                     stepResponse.setStepIcon(step.getStepIcon());
                     stepResponse.setEta(step.getEta());
                     stepResponse.setNotificationAlertTime(step.getNotificationAlertTime());
-                    stepResponse.setStepPosition(step.getStepPosition());
-                    stepResponse.setCoOrdinates(step.getCoOrdinates());
+                    stepResponse.setStepPosition(step.getStepPosition()); // Now an Integer
                     return stepResponse;
                 })
                 .collect(Collectors.toList());
@@ -198,6 +201,9 @@ public class WorkflowService {
         workflow.setAutoAssignment(workflowRequest.isAutoAssignment());
         workflow.setCompany(company); // Set the company
         workflow.setClubbedWithOtherWorkflows(workflowRequest.isClubbedWithOtherWorkflows());
+        workflow.setNodeStructure(workflowRequest.getNodeStructure());
+        workflow.setNodePositions(workflowRequest.getNodePositions());
+
 
         // Set associated workflows
         workflow.setWorkflows(associatedCategories);
@@ -211,7 +217,6 @@ public class WorkflowService {
                 step.setEta(stepRequest.getEta());
                 step.setNotificationAlertTime(stepRequest.getNotificationAlertTime());
                 step.setStepPosition(stepRequest.getStepPosition());
-                step.setCoOrdinates(stepRequest.getCoOrdinates()); // Directly map JsonNode
                 step.setWorkflow(workflow);
                 return step;
             }).collect(Collectors.toList());
@@ -252,6 +257,8 @@ public class WorkflowService {
         workflow.setAutoAssignment(workflowRequest.isAutoAssignment());
         workflow.setCompany(company); // Set the company
         workflow.setClubbedWithOtherWorkflows(workflowRequest.isClubbedWithOtherWorkflows());
+        workflow.setNodeStructure(workflowRequest.getNodeStructure());
+        workflow.setNodePositions(workflowRequest.getNodePositions());
 
         // Update associated workflows
         List<Workflow> associatedCategories = workflowRequest.getAssociatedWorkflows() == null

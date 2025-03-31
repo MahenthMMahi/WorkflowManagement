@@ -13,7 +13,6 @@ public class WorkFlowStepRequest {
     private String stepIcon;
     private int eta; // Estimated Time of Arrival in minutes
     private int notificationAlertTime; // Timeout in minutes
-    @Pattern(regexp = "^(initial|middle|final)$", message = "Step position must be 'initial', 'middle', or 'final'")
-    private String stepPosition; // Indicates the step position: "initial", "middle", or "final"
+    private int stepPosition;
     private JsonNode coOrdinates; // JSON object
 }
