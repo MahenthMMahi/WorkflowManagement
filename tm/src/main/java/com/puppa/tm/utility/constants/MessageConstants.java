@@ -81,6 +81,9 @@ public class MessageConstants {
     public static final String USER_DELETE_SUCCESS = "User deleted successfully.";
     public static final String USER_FOUND = "User found.";
     public static final String USER_ALREADY_EXISTS = "A user with this username or email already exists.";
+
+    public static final String USER_CONTEXT_FETCH_SUCCESS = "User context fetched successfully.";
+    public static final String USER_CONTEXT_FETCH_FAILURE = "Failed to fetch user context.";
     public static final String USER_NOT_FOUND = "User not found.";
     public static final String INVALID_CREDENTIALS = "Invalid username or password.";
     public static final String LOGIN_SUCCESS = "Login successful.";

@@ -46,8 +46,10 @@ public class UserService {
         // Validate the company ID
         Validator.validateCompany(companyId);
 
+
+        boolean passwordNeededFlag = true;
         // Validate the user request fields
-        Validator.validateUserRequest(request);
+        Validator.validateUserRequest(request, passwordNeededFlag);
 
         // Check if the user already exists
         Validator.validateUserUniqueness(request.getUsername(), request.getEmail(), companyId);
@@ -85,8 +87,10 @@ public class UserService {
         // Validate if the user exists
         Validator.validateUserExistence(userId, companyId);
 
+        boolean passwordNeededFlag = request.getPassword() != null && !request.getPassword().isBlank();
+
         // Validate the user request fields
-        Validator.validateUserRequest(request);
+        Validator.validateUserRequest(request, passwordNeededFlag);
 
         // Validate workflows
         Validator.validateWorkflows(request.getWorkflows(), companyId);

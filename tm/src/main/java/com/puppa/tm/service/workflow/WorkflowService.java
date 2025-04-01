@@ -18,10 +18,7 @@ import jakarta.transaction.Transactional;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
-import java.util.List;
-import java.util.Map;
-import java.util.Optional;
-import java.util.Set;
+import java.util.*;
 import java.util.stream.Collectors;
 
 @Service
@@ -44,7 +41,6 @@ public class WorkflowService {
         this.fieldTypeRepository = fieldTypeRepository;
     }
 
-
     // Retrieve all workflows (only non-deleted ones)
     public List<WorkflowResponse> getAllWorkflowResponses(final Long companyId) {
         // Validate the company
@@ -66,7 +62,7 @@ public class WorkflowService {
     }
 
     // Convert Workflow entity to WorkflowResponse DTO
-    private WorkflowResponse mapToWorkflowResponse(Workflow workflow) {
+    private WorkflowResponse mapToWorkflowResponse(final Workflow workflow) {
         WorkflowResponse response = new WorkflowResponse();
         response.setId(workflow.getId());
         response.setName(workflow.getName());
@@ -108,7 +104,10 @@ public class WorkflowService {
     }
 
     // Map a list of WorkflowStep entities to WorkflowStepResponse DTOs
-    private List<WorkFlowStepResponse> mapToWorkflowStepResponses(List<WorkflowStep> steps) {
+    private List<WorkFlowStepResponse> mapToWorkflowStepResponses(final List<WorkflowStep> steps) {
+        if (steps == null) {
+            return Collections.emptyList();
+        }
         return steps.stream()
                 .map(step -> {
                     WorkFlowStepResponse stepResponse = new WorkFlowStepResponse();
@@ -117,16 +116,19 @@ public class WorkflowService {
                     stepResponse.setStepIcon(step.getStepIcon());
                     stepResponse.setEta(step.getEta());
                     stepResponse.setNotificationAlertTime(step.getNotificationAlertTime());
-                    stepResponse.setStepPosition(step.getStepPosition()); // Now an Integer
+                    stepResponse.setStepPosition(step.getStepPosition());
                     return stepResponse;
                 })
                 .collect(Collectors.toList());
     }
 
     // Map a list of associated Workflow entities to AssociatedWorkflowResponse DTOs
-    private List<AssociatedWorkflowResponse> mapToAssociatedWorkflowResponses(List<Workflow> workflows) {
+    private List<AssociatedWorkflowResponse> mapToAssociatedWorkflowResponses(final List<Workflow> workflows) {
+        if (workflows == null) {
+            return Collections.emptyList();
+        }
         return workflows.stream()
-                .filter(workflow -> !workflow.getIsDeleted()) // Exclude deleted workflows
+                .filter(workflow -> !workflow.getIsDeleted())
                 .map(associatedWorkflow -> {
                     AssociatedWorkflowResponse associatedResponse = new AssociatedWorkflowResponse();
                     associatedResponse.setId(associatedWorkflow.getId());
@@ -136,8 +138,6 @@ public class WorkflowService {
                 })
                 .collect(Collectors.toList());
     }
-
-
 
     // Method for mutual association with the associated workflows
     @Transactional
@@ -168,8 +168,8 @@ public class WorkflowService {
      * @param workflow
      */
     @Transactional
-    public void insertCustomFields (final Map<Integer, List<WorkFlowCustomFieldLabel>> customFields,
-                                    final Workflow workflow) {
+    public void insertCustomFields(final Map<Integer, List<WorkFlowCustomFieldLabel>> customFields,
+                                   final Workflow workflow) {
         if (customFields != null && !customFields.isEmpty()) {
             final Set<Integer> customFieldTypeIds = customFields.keySet();
             customFieldTypeIds.forEach(customFieldTypeId -> {
@@ -190,7 +190,7 @@ public class WorkflowService {
                         item1.setCompany(workflow.getCompany());
                         item1.setLabel(latestLabel);
                         item1.setValue(item);
-                        item1.setWorkflow(workflow); // Set workflow directly
+                        item1.setWorkflow(workflow);
                         itemRepository.save(item1);
                     });
                 });
@@ -224,11 +224,10 @@ public class WorkflowService {
         workflow.setName(workflowRequest.getName());
         workflow.setWorkflowIcon(workflowRequest.getWorkflowIcon());
         workflow.setAutoAssignment(workflowRequest.isAutoAssignment());
-        workflow.setCompany(company); // Set the company
+        workflow.setCompany(company);
         workflow.setClubbedWithOtherWorkflows(workflowRequest.isClubbedWithOtherWorkflows());
         workflow.setNodeStructure(workflowRequest.getNodeStructure());
         workflow.setNodePositions(workflowRequest.getNodePositions());
-
 
         // Set associated workflows
         workflow.setWorkflows(associatedCategories);
@@ -280,7 +279,7 @@ public class WorkflowService {
         workflow.setName(workflowRequest.getName());
         workflow.setWorkflowIcon(workflowRequest.getWorkflowIcon());
         workflow.setAutoAssignment(workflowRequest.isAutoAssignment());
-        workflow.setCompany(company); // Set the company
+        workflow.setCompany(company);
         workflow.setClubbedWithOtherWorkflows(workflowRequest.isClubbedWithOtherWorkflows());
         workflow.setNodeStructure(workflowRequest.getNodeStructure());
         workflow.setNodePositions(workflowRequest.getNodePositions());
@@ -322,7 +321,7 @@ public class WorkflowService {
     /**
      * Soft-delete a workflow by setting its `isDeleted` flag to true.
      */
-    public Workflow deleteWorkflow(final Long companyId, Long id) {
+    public Workflow deleteWorkflow(final Long companyId, final Long id) {
         // Validate the company
         Validator.validateCompany(companyId);
 
@@ -331,5 +330,17 @@ public class WorkflowService {
 
         workflow.setIsDeleted(true);
         return workflowRepository.save(workflow);
+    }
+
+    public List<WorkflowResponse> getWorkflowsByIds(final List<Long> workflowIds) {
+        if (workflowIds == null || workflowIds.isEmpty()) {
+            return Collections.emptyList();
+        }
+
+        List<Workflow> workflows = workflowRepository.findAllById(workflowIds);
+
+        return workflows.stream()
+                .map(this::mapToWorkflowResponse)
+                .collect(Collectors.toList());
     }
 }
