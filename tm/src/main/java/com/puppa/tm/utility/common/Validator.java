@@ -1,6 +1,5 @@
 package com.puppa.tm.utility.common;
 
-import com.puppa.tm.dto.building.BuildingRequest;
 import com.puppa.tm.dto.user.UserCreateUpdateRequest;
 import com.puppa.tm.repository.building.BuildingRepository;
 import com.puppa.tm.repository.company.CompanyRepository;
@@ -84,21 +83,25 @@ public class Validator {
     /**
      * Validates the required fields in a UserCreateUpdateRequest.
      *
-     * @param request The user creation or update request to validate.
+     * @param request    The user creation or update request to validate.
+     * @param passwordUpdateFlag
      * @throws ValidationException If any required field is invalid.
      */
-    public static void validateUserRequest(final UserCreateUpdateRequest request) {
+    public static void validateUserRequest(final UserCreateUpdateRequest request, final boolean passwordUpdateFlag) {
         if (!StringUtils.hasText(request.getUsername())) {
             throw new ValidationException("Username is required.");
         }
         if (!StringUtils.hasText(request.getEmail())) {
             throw new ValidationException("Email is required.");
         }
-        if (!StringUtils.hasText(request.getPassword())) {
-            throw new ValidationException("Password is required.");
-        }
-        if (request.getPassword().length() < 8) {
-            throw new ValidationException("Password must be at least 8 characters long.");
+
+        if (passwordUpdateFlag){
+            if (!StringUtils.hasText(request.getPassword())) {
+                throw new ValidationException("Password is required.");
+            }
+            if (request.getPassword().length() < 5) {
+                throw new ValidationException("Password must be at least 5 characters long.");
+            }
         }
     }
 

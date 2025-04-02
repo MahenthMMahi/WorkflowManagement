@@ -22,8 +22,7 @@ public class UserCreateUpdateRequest {
     @Email(message = "Email should be valid.")
     private String email;
 
-    @NotBlank(message = "Password is required for new users.")
-    @Size(min = 8, message = "Password must be at least 8 characters long.")
+    @Size(min = 5, message = "Password must be at least 5 characters long.")
     private String password;
 
     @NotBlank(message = "First name is required.")
