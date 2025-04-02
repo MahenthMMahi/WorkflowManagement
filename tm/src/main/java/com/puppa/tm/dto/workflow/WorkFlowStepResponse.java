@@ -10,6 +10,5 @@ public class WorkFlowStepResponse {
     private String stepIcon;
     private int eta;
     private int notificationAlertTime;
-    private String stepPosition;
-    private JsonNode coOrdinates;
+    private int stepPosition;
 }

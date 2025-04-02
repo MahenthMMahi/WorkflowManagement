@@ -1,10 +1,13 @@
 package com.puppa.tm.entity.workflow;
 
 import com.fasterxml.jackson.annotation.JsonIgnore;
+import com.fasterxml.jackson.databind.JsonNode;
 import com.puppa.tm.entity.company.Company;
 import jakarta.persistence.*;
 import lombok.Data;
+import org.hibernate.annotations.JdbcTypeCode;
 import org.hibernate.annotations.Type;
+import org.hibernate.type.SqlTypes;
 
 import java.util.List;
 
@@ -27,6 +30,14 @@ public class Workflow {
 
     @Column(name = "clubbed_with_workflows")
     private boolean clubbedWithOtherWorkflows;
+
+    @JdbcTypeCode(SqlTypes.JSON) // Hibernate 6 JSON mapping
+    @Column(columnDefinition = "jsonb")
+    private JsonNode nodeStructure;
+
+    @JdbcTypeCode(SqlTypes.JSON)
+    @Column(columnDefinition = "jsonb")
+    private JsonNode nodePositions;
 
     @ManyToMany
     @JoinTable(

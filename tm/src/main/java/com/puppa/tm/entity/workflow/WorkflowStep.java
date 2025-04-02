@@ -29,11 +29,7 @@ public class WorkflowStep {
     private int notificationAlertTime; // Timeout in minutes
 
     @Column(name = "step_position", nullable = false)
-    private String stepPosition; // Indicates the step position: "initial", "middle", or "final"
-
-    @Type(JsonType.class) // Hibernate Types for JSON mapping
-    @Column(columnDefinition = "jsonb") // Use `jsonb` type for PostgreSQL
-    private JsonNode coOrdinates;
+    private int stepPosition; // Position of the step in the workflow
 
     @ManyToOne
     @JsonIgnore // Prevents recursive serialization
