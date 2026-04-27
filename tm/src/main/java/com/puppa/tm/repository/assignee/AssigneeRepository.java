@@ -19,4 +19,12 @@ public interface AssigneeRepository extends JpaRepository<Assignee, Long> {
      * Find a specific non-deleted assignee by ID and company ID.
      */
     Optional<Assignee> findByIdAndIsDeletedFalseAndCompanyId(Long id, Long companyId);
+
+    Optional<Assignee> findByUsernameAndIsDeletedFalse(String username);
+
+    Optional<Assignee> findByEmailAndIsDeletedFalse(String email);
+
+    boolean existsByUsernameAndIsDeletedFalse(String username);
+
+    boolean existsByEmailAndIsDeletedFalse(String email);
 }

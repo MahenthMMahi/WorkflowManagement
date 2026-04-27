@@ -1,7 +1,7 @@
 package com.puppa.tm.config.security;
 
 public enum Role {
-    ADMIN, USER, SUPERVISOR;
+    ADMIN, USER, SUPERVISOR, ASSIGNEE;
 
     /**
      * Compares the provided role string (case-insensitive) with the enum name.

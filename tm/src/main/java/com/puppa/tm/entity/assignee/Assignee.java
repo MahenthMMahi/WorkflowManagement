@@ -8,13 +8,18 @@ import jakarta.persistence.*;
 import lombok.Data;
 import org.hibernate.annotations.CreationTimestamp;
 import org.hibernate.annotations.UpdateTimestamp;
+import org.springframework.security.core.GrantedAuthority;
+import org.springframework.security.core.authority.SimpleGrantedAuthority;
+import org.springframework.security.core.userdetails.UserDetails;
 
 import java.time.LocalDateTime;
+import java.util.Collection;
+import java.util.Collections;
 
 @Data
 @Entity
 @Table(name = "assignees")
-public class Assignee {
+public class Assignee implements UserDetails {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
@@ -22,25 +27,45 @@ public class Assignee {
     @Column(nullable = false)
     private String name;
 
+    @Column(unique = true, nullable = false)
+    private String username;
+
+    @Column(nullable = false)
+    private String password;
+
+    @Column(unique = true)
+    private String email;
+
     @Column(nullable = false)
     private String phone;
 
     private String gender;
 
     @ManyToOne
-    @JoinColumn(name = "home_location", nullable = false) // Reference the `Area` entity
+    @JoinColumn(name = "home_location", nullable = false) 
     private Area homeLocation;
 
     @ManyToOne
-    @JoinColumn(name = "company_id", nullable = false) // Reference the `Company` entity
+    @JoinColumn(name = "company_id", nullable = false) 
     private Company company;
 
     @Enumerated(EnumType.STRING)
     @Column(nullable = false)
-    private AssigneeStatus status = AssigneeStatus.OFF_DUTY; // Default status
+    private AssigneeStatus status = AssigneeStatus.OFF_DUTY; 
 
     @Column(nullable = false)
-    private Integer workLoadIndex = 0; // Range 0-10
+    private Integer workLoadIndex = 0; 
+
+    private Boolean forcePasswordChange = false;
+
+    private LocalDateTime lastLoginAt;
+
+    private Integer failedLoginAttempts = 0;
+
+    private Boolean accountLocked = false;
+
+    @Column(nullable = false)
+    private Boolean active = true;
 
     @ManyToOne
     @JoinColumn(name = "created_by", nullable = false, updatable = false)
@@ -60,4 +85,29 @@ public class Assignee {
 
     @Column(nullable = false)
     private Boolean isDeleted = false;
+
+    @Override
+    public Collection<? extends GrantedAuthority> getAuthorities() {
+        return Collections.singletonList(new SimpleGrantedAuthority("ROLE_ASSIGNEE"));
+    }
+
+    @Override
+    public boolean isAccountNonExpired() {
+        return true;
+    }
+
+    @Override
+    public boolean isAccountNonLocked() {
+        return !accountLocked;
+    }
+
+    @Override
+    public boolean isCredentialsNonExpired() {
+        return true;
+    }
+
+    @Override
+    public boolean isEnabled() {
+        return active && !isDeleted;
+    }
 }

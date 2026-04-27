@@ -30,6 +30,8 @@ public class SecurityConfig {
                 .csrf(AbstractHttpConfigurer::disable)
                 .authorizeHttpRequests(auth -> auth
                         .requestMatchers("/api/auth/**").permitAll()
+                        .requestMatchers("/api/assignee/auth/**").permitAll()
+                        .requestMatchers("/api/assignees/**").permitAll()
                         .requestMatchers("/swagger-ui/**", "/v3/api-docs/**").permitAll()
                         .requestMatchers("/company/**").permitAll()
                         .requestMatchers(HttpMethod.POST, "/user/{companyId}").permitAll() // Allow user creation

@@ -19,7 +19,7 @@ import org.springframework.web.bind.annotation.*;
 import java.util.List;
 
 @RestController
-@RequestMapping("/assignee")
+@RequestMapping("/api/assignees")
 public class AssigneeController {
 
     private final AssigneeService assigneeService;
@@ -120,6 +120,32 @@ public class AssigneeController {
         } catch (Exception e) {
             e.printStackTrace();
             return new ResponseEntity<>(new ApiResponse<>(false, MessageConstants.ERROR_OCCURRED, null), HttpStatus.INTERNAL_SERVER_ERROR);
+        }
+    }
+
+    @SecureEndpoint(roles = {RoleConstants.ASSIGNEE})
+    @GetMapping("/profile")
+    public ResponseEntity<ApiResponse<AssigneeResponse>> getProfile(final HttpServletRequest request) {
+        try {
+            Long assigneeId = authUtility.extractUserIdFromToken(request);
+            return assigneeService.getAssigneeByIdSimple(assigneeId)
+                    .map(assignee -> ResponseEntity.ok(new ApiResponse<>(true, "Profile fetched successfully", assignee)))
+                    .orElse(new ResponseEntity<>(new ApiResponse<>(false, "Profile not found", null), HttpStatus.NOT_FOUND));
+        } catch (Exception e) {
+            return new ResponseEntity<>(new ApiResponse<>(false, e.getMessage(), null), HttpStatus.INTERNAL_SERVER_ERROR);
+        }
+    }
+
+    @SecureEndpoint(roles = {RoleConstants.ASSIGNEE})
+    @PutMapping("/profile")
+    public ResponseEntity<ApiResponse<AssigneeResponse>> updateProfile(final HttpServletRequest request,
+                                                                      @RequestBody final AssigneeRequest profileRequest) {
+        try {
+            Long assigneeId = authUtility.extractUserIdFromToken(request);
+            AssigneeResponse updatedProfile = assigneeService.updateAssigneeSimple(assigneeId, profileRequest);
+            return ResponseEntity.ok(new ApiResponse<>(true, "Profile updated successfully", updatedProfile));
+        } catch (Exception e) {
+            return new ResponseEntity<>(new ApiResponse<>(false, e.getMessage(), null), HttpStatus.INTERNAL_SERVER_ERROR);
         }
     }
 }

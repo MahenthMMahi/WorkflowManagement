@@ -28,13 +28,16 @@ public class AssigneeService {
     private final AssigneeRepository assigneeRepository;
     private final AreaRepository areaRepository;
     private final CompanyRepository companyRepository;
+    private final org.springframework.security.crypto.password.PasswordEncoder passwordEncoder;
 
     @Autowired
     public AssigneeService(final AssigneeRepository assigneeRepository, final AreaRepository areaRepository,
-                           final CompanyRepository companyRepository) {
+                           final CompanyRepository companyRepository, 
+                           final org.springframework.security.crypto.password.PasswordEncoder passwordEncoder) {
         this.assigneeRepository = assigneeRepository;
         this.areaRepository = areaRepository;
         this.companyRepository = companyRepository;
+        this.passwordEncoder = passwordEncoder;
     }
 
     /**
@@ -61,12 +64,27 @@ public class AssigneeService {
     public AssigneeResponse createAssignee(final User user, final AssigneeRequest assigneeRequest) {
         Company company = validateCompany(user.getCompanyId());
 
+        if (assigneeRepository.existsByUsernameAndIsDeletedFalse(assigneeRequest.getUsername())) {
+            throw new IllegalArgumentException("Username already exists");
+        }
+
+        if (assigneeRequest.getEmail() != null && assigneeRepository.existsByEmailAndIsDeletedFalse(assigneeRequest.getEmail())) {
+            throw new IllegalArgumentException("Email already exists");
+        }
+
+        if (!assigneeRequest.getPassword().equals(assigneeRequest.getConfirmPassword())) {
+            throw new IllegalArgumentException("Passwords do not match");
+        }
+
         Area homeLocation = areaRepository.findByIdAndIsDeletedFalseAndFloorBuildingCompanyId(
                         assigneeRequest.getHomeLocation(), user.getCompanyId())
                 .orElseThrow(() -> new IllegalArgumentException(MessageConstants.AREA_NOT_FOUND));
 
         Assignee assignee = new Assignee();
         assignee.setName(assigneeRequest.getName());
+        assignee.setUsername(assigneeRequest.getUsername());
+        assignee.setPassword(passwordEncoder.encode(assigneeRequest.getPassword()));
+        assignee.setEmail(assigneeRequest.getEmail());
         assignee.setPhone(assigneeRequest.getPhone());
         assignee.setGender(assigneeRequest.getGender());
         assignee.setHomeLocation(homeLocation);
@@ -120,6 +138,25 @@ public class AssigneeService {
         return convertToAssigneeResponse(deletedAssignee);
     }
 
+    public Optional<AssigneeResponse> getAssigneeByIdSimple(final Long id) {
+        return assigneeRepository.findById(id)
+                .filter(a -> !a.getIsDeleted())
+                .map(this::convertToAssigneeResponse);
+    }
+
+    public AssigneeResponse updateAssigneeSimple(final Long id, final AssigneeRequest request) {
+        Assignee assignee = assigneeRepository.findById(id)
+                .filter(a -> !a.getIsDeleted())
+                .orElseThrow(() -> new IllegalArgumentException(MessageConstants.ASSIGNEE_NOT_FOUND));
+
+        assignee.setName(request.getName());
+        assignee.setPhone(request.getPhone());
+        assignee.setGender(request.getGender());
+        assignee.setUpdatedAt(LocalDateTime.now());
+
+        return convertToAssigneeResponse(assigneeRepository.save(assignee));
+    }
+
     /**
      * Validate the existence of a company.
      */
@@ -136,11 +173,14 @@ public class AssigneeService {
 
         // Setting basic fields for Assignee
         response.setId(assignee.getId());
-        response.setName(assignee.getName());
+        response.setUsername(assignee.getUsername());
+        response.setEmail(assignee.getEmail());
         response.setPhone(assignee.getPhone());
         response.setGender(assignee.getGender());
         response.setStatus(assignee.getStatus());
         response.setWorkLoadIndex(assignee.getWorkLoadIndex());
+        response.setActive(assignee.getActive());
+        response.setLastLoginAt(assignee.getLastLoginAt());
         response.setCreatedBy(assignee.getCreatedBy() != null ? assignee.getCreatedBy().getUsername() : null);
         response.setUpdatedBy(assignee.getUpdatedBy() != null ? assignee.getUpdatedBy().getUsername() : null);
         response.setCreatedAt(assignee.getCreatedAt());

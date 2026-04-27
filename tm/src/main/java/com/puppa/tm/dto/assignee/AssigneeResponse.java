@@ -11,12 +11,16 @@ import java.time.LocalDateTime;
 public class AssigneeResponse {
     private Long id;
     private String name;
+    private String username;
+    private String email;
     private String phone;
     private String gender;
     private AreaResponse homeLocation;
     private CompanyResponse company;
     private AssigneeStatus status;
     private Integer workLoadIndex;
+    private boolean active;
+    private LocalDateTime lastLoginAt;
     private String createdBy;
     private String updatedBy;
     private LocalDateTime createdAt;

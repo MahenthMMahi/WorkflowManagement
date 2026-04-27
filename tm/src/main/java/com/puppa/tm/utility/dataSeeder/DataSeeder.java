@@ -10,9 +10,12 @@ import com.puppa.tm.repository.building.BuildingRepository;
 import com.puppa.tm.repository.company.CompanyRepository;
 import com.puppa.tm.repository.floor.FloorRepository;
 import com.puppa.tm.repository.user.UserRepository;
+import com.puppa.tm.repository.assignee.AssigneeRepository;
+import com.puppa.tm.entity.assignee.Assignee;
+import com.puppa.tm.utility.assignee.AssigneeStatus;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.CommandLineRunner;
-import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
+import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Component;
 import com.puppa.tm.config.security.Role;
 
@@ -39,7 +42,9 @@ public class DataSeeder implements CommandLineRunner {
     @Autowired
     private AreaRepository areaRepository;
     @Autowired
-    private BCryptPasswordEncoder passwordEncoder;
+    private PasswordEncoder passwordEncoder;
+    @Autowired
+    private AssigneeRepository assigneeRepository;
 
     @Override
     public void run(String... args) throws Exception {
@@ -48,6 +53,7 @@ public class DataSeeder implements CommandLineRunner {
         seedBuildings();
         seedFloors();
         seedAreas();
+        seedAssignees();
     }
 
     private void seedCompanies() {
@@ -206,6 +212,53 @@ public class DataSeeder implements CommandLineRunner {
 
                 // Save areas to repository
                 areaRepository.saveAll(Arrays.asList(area1, area2));
+            }
+        }
+    }
+
+    private void seedAssignees() {
+        if (assigneeRepository.count() == 0) {
+            Company company1 = companyRepository.findById(1L).orElse(null);
+            Company company2 = companyRepository.findById(2L).orElse(null);
+            Area area1 = areaRepository.findById(1L).orElse(null);
+            Area area2 = areaRepository.findById(2L).orElse(null);
+            User user1 = userRepository.findByUsernameAndIsDeletedFalse("john.doe").orElse(null);
+            User user2 = userRepository.findByUsernameAndIsDeletedFalse("jane.doe").orElse(null);
+
+            if (company1 != null && company2 != null && area1 != null && area2 != null && user1 != null && user2 != null) {
+                String encodedPassword = passwordEncoder.encode("password123");
+
+                Assignee assignee1 = new Assignee();
+                assignee1.setName("Assignee One");
+                assignee1.setUsername("assignee.one");
+                assignee1.setEmail("assignee.one@example.com");
+                assignee1.setPassword(encodedPassword);
+                assignee1.setPhone("1234567890");
+                assignee1.setGender("Male");
+                assignee1.setHomeLocation(area1);
+                assignee1.setCompany(company1);
+                assignee1.setStatus(AssigneeStatus.OFF_DUTY);
+                assignee1.setCreatedBy(user1);
+                assignee1.setCreatedAt(LocalDateTime.now());
+                assignee1.setUpdatedAt(LocalDateTime.now());
+                assignee1.setActive(true);
+
+                Assignee assignee2 = new Assignee();
+                assignee2.setName("Assignee Two");
+                assignee2.setUsername("assignee.two");
+                assignee2.setEmail("assignee.two@example.com");
+                assignee2.setPassword(encodedPassword);
+                assignee2.setPhone("0987654321");
+                assignee2.setGender("Female");
+                assignee2.setHomeLocation(area2);
+                assignee2.setCompany(company2);
+                assignee2.setStatus(AssigneeStatus.AVAILABLE);
+                assignee2.setCreatedBy(user2);
+                assignee2.setCreatedAt(LocalDateTime.now());
+                assignee2.setUpdatedAt(LocalDateTime.now());
+                assignee2.setActive(true);
+
+                assigneeRepository.saveAll(Arrays.asList(assignee1, assignee2));
             }
         }
     }

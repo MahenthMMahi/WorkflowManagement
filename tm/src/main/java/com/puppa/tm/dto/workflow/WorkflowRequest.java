@@ -17,7 +17,5 @@ public class WorkflowRequest {
     private boolean isClubbedWithOtherWorkflows;
     private List<Long> associatedWorkflows;
     private List<WorkFlowStepRequest> stepRequests;
-    private Map<Integer, List<WorkFlowCustomFieldLabel>> customFields;
-    private JsonNode nodeStructure;
-    private JsonNode nodePositions;
 }
+

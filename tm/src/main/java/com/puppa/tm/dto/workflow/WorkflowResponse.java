@@ -13,8 +13,4 @@ public class WorkflowResponse {
     private boolean clubbedWithOtherWorkflows;
     private List<WorkFlowStepResponse> workflowSteps;
     private List<AssociatedWorkflowResponse> associatedWorkflows;
-    private JsonNode nodeStructure;
-    private JsonNode nodePositions;
-    private List<CustomFieldResponse> customFields;
-
 }
